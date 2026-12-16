@@ -1,0 +1,19 @@
+{
+  "seed": 220,
+  "startup_timeout_s": 360,
+  "repeats_robot": 30,
+  "repeats_detection": 20,
+  "repeats_sync": 5,
+  "repeats_reliability": 10,
+  "mqtt_blocks": 5,
+  "mqtt_messages": 100,
+  "mqtt_connections": 30,
+  "baseline": {
+    "speed_rad_s": 0.7,
+    "apple": {"tcp_offset_world_m":[0,0,0],"approach_height_m":0.12,"lift_height_m":0.12},
+    "banana": {"tcp_offset_world_m":[0,0,0],"approach_height_m":0.12,"lift_height_m":0.12},
+    "eggplant": {"tcp_offset_world_m":[0,0,0],"approach_height_m":0.12,"lift_height_m":0.12}
+  },
+  "server_metadata": {"actual_checkpoint":null,"server_commit":null,"gpu_model":null,"server_seed":null},
+  "ports": {"ORION_PORT":11026,"IOTA_PORT":14041,"MQTT_PORT":11883,"HISTORY_PORT":18090,"GATEWAY_PORT":18765}
+}

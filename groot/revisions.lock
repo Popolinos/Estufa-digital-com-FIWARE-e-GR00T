@@ -1,0 +1,10 @@
+# Original campaign: exact server commit and weights were not supplied.
+checkpoint=nvidia/GR00T-N1.7-SimplerEnv-Fractal
+embodiment=SIMPLER_ENV_GOOGLE
+original_server_git_commit=UNVERIFIED
+original_client_git_commit=UNVERIFIED
+# iniciar.sh resolves the configured upstream ref once and uses the same SHA
+# for the official server image and SimplerEnv client. Actual runtime metadata:
+resolved_checkout=.local/Isaac-GR00T
+runtime_record=.local/groot-state/model.json
+client_commit_record=/opt/groot-revision.txt

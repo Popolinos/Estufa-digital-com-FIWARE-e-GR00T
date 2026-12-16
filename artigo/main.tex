@@ -1,0 +1,411 @@
+% PEL 220 | Manuscrito revisado sobre a campanha de 26 episódios.
+% Com tcc.cls, use pdfLaTeX + Biber. Sem ela, use pdfLaTeX + BibTeX.
+% Nenhum arquivo da classe institucional é modificado.
+\newif\ifmodeloFEI
+\IfFileExists{tcc.cls}{\modeloFEItrue}{\modeloFEIfalse}
+\ifmodeloFEI
+  \documentclass{tcc}
+  \addbibresource{referencias.bib}
+\else
+  \documentclass[10pt,a4paper,twocolumn]{article}
+  \input{formato_previa.tex}
+\fi
+\usepackage{amsmath,graphicx,booktabs,tabularx,float}
+\lhead{PEL 220 -- Internet das Coisas e Gêmeos Digitais}
+\renewcommand{\inovasemestre}{Projeto final -- 2026}
+\newcolumntype{Z}{>{\raggedright\arraybackslash}X}
+\newcommand{\estufatab}{\centering\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}}
+\setlength{\emergencystretch}{2em}
+\input{tabelas/resultados.tex}
+\input{tabelas/latencias.tex}
+\begin{document}
+\ifmodeloFEI\else\raggedbottom\fi
+\inovacapa{
+\inovatitle{Integração de Internet das Coisas, Gêmeo Digital e Manipulação Robótica Baseada em VLA para Inspeção e Intervenção Autônoma em Estufas Simuladas}
+\autores{Caio Puertas Popolin Garcia, Luis Augusto Ccopa Ibarra}
+\filiacao{Programa de Pós-Graduação em Engenharia Elétrica -- Centro Universitário FEI}
+% O endereço provisório integranteA foi retirado da versão impressa.
+\email{luis.ccopaibarra@gmail.com.br}
+\orientador{Professor Dr. Rafael Gomes Alves}
+\filiacao{PEL 220 -- Internet das Coisas e Gêmeos Digitais, Centro Universitário FEI}
+\email{ralves@fei.edu.br}
+\resumo{Uma estufa conectada pode detectar a perda de comunicação de um sensor. Transformar esse alerta em uma intervenção robótica exige associá-lo a uma tarefa, executar a ação e verificar seu resultado. Este trabalho investiga a integração entre Internet das Coisas (IoT) e uma política de Visão-Linguagem-Ação (VLA) em uma estufa simulada. A arquitetura combina MQTT, FIWARE Orion, uma representação digital em Godot e um manipulador móvel controlado pelo GR00T durante a coleta de frutas. Em 26 episódios, avaliamos a detecção de falhas, a coleta isolada e a intervenção autônoma. O detector identificou as duas perdas induzidas com a regra ativa e não gerou alarmes nos dois episódios normais. O robô coletou a fruta em 7 de 12 tentativas isoladas (58,3\%). Nas seis missões automáticas previstas, o robô chegou à bancada e, em quatro delas, concluiu a coleta e disponibilizou uma imagem (66,7\%). A mediana entre a falha e a coleta foi de 53,75~s nos quatro sucessos. As duas falhas integradas ocorreram durante a manipulação. A amostra reduzida e o uso de uma planta simulada limitam a generalização dos resultados.}
+\keyword{Internet das Coisas, Gêmeo Digital, Visão-Linguagem-Ação, MQTT, Estufas Inteligentes}
+}
+
+\section{Introdução}
+\label{sec:intro}
+Em estufas, sensores conectados permitem acompanhar as condições ambientais e controlar equipamentos de iluminação e irrigação \cite{ojo2026cropdt,alves2023development,Slimani2026VirtualGreenhouse}. Quando a resposta envolve um robô móvel, há outra questão a resolver. Depois de enviar uma ordem, como verificar se o robô alcançou o objeto e conseguiu segurá-lo? A resposta exige evidências da execução \cite{anh2026vision}.
+
+A lacuna investigada é a \textbf{integração entre IoT e VLA}. Nos estudos examinados, o uso de dados de contexto para acionar equipamentos \cite{alves2023development,mota2026industrial} e a manipulação agrícola orientada por visão e linguagem \cite{ge2027harvesting,zhao2026harvestflex,khanal2025vla} aparecem, em geral, em avaliações separadas. Permanece pouco documentado como um alerta de sensor se converte em uma missão para um manipulador móvel guiado por VLA e em que ponto essa missão pode falhar.
+
+Investigamos três questões. O sistema identifica a interrupção da telemetria sem gerar alertas em condições normais? Com que frequência o GR00T consegue retirar uma fruta da bancada? Quando o alerta aciona o robô, quanto tempo decorre até a coleta e em que etapa se perdem as missões?
+
+Para responder a essas questões, propomos uma arquitetura que vincula os registros do sensor, da regra, do executor e da câmera a uma mesma intervenção. Essa associação permite identificar a última etapa concluída em cada tentativa. A coleta de uma fruta representa uma tarefa de manipulação associada ao alerta. O reparo do sensor e a colheita diretamente da planta estão fora do escopo.
+
+\section{Fundamentação e trabalhos relacionados}
+\label{sec:fundamentacao}
+\subsection{Monitoramento e controle por IoT}
+A arquitetura de referência ISO/IEC 30141 orienta a separação entre aquisição, comunicação e serviços \cite{iso30141}. A ISO/IEC 30173 sistematiza a terminologia de gêmeos digitais \cite{iso30173}. Kritzinger et al. distinguem um modelo digital sem intercâmbio automático, uma sombra digital com atualização automática em um sentido e um gêmeo digital com intercâmbio nos dois sentidos \cite{kritzinger2018}. Aqui, uma simulação ocupa o lugar da planta física.
+
+Alves et al. utilizam o Orion no gerenciamento da irrigação \cite{alves2023development}. Ojo et al. integram sensores, processamento na borda e controle de luz \cite{ojo2026cropdt}. Slimani et al. sincronizam a representação virtual da estufa e os atuadores via MQTT \cite{Slimani2026VirtualGreenhouse}. Em aplicações industriais, o estado digital também pode iniciar uma operação de fabricação \cite{mota2026industrial} ou acompanhar células robóticas por MQTT e OPC UA \cite{alvares2025digital,zong2021multirobot}.
+
+\subsection{Da instrução à manipulação}
+Modelos de linguagem (LLM) e de visão-linguagem (VLM) podem organizar tarefas de colheita ou gerar sequências de operações \cite{ge2027harvesting,salman2026agribt,cuaran2026visual}. Políticas VLA, por sua vez, associam observações visuais e instruções a ações do robô \cite{zhao2026harvestflex,khanal2025vla,cheema2026systematic}. Essa distinção orientou a divisão de funções neste projeto. O serviço de regras escolhe a tarefa, o controlador conduz a base e a política GR00T controla a manipulação \cite{nvidia2025groot}.
+
+Revisões sobre robótica agrícola discutem a variabilidade dos objetos e das condições visuais \cite{kang2025review,yang2026vlaagricultural}. Wang et al. mostram que mudanças na câmera e na iluminação podem afetar o desempenho de políticas VLA \cite{wang2025vlatest}. Gao et al. destacam limitações na transferência para o campo \cite{gao2026simtoreal}. Esses trabalhos motivam o registro das condições iniciais e a separação entre o desempenho observado em simulação e o esperado em uma estufa comercial.
+
+A Tabela~\ref{tab:relacionados} resume o escopo dos estudos mais próximos. A integração entre IoT e VLA exige ligar o alerta ao resultado da manipulação. Ojo et al. medem 165,24~ms em média para a comunicação de dados de microclima \cite{ojo2026cropdt}. Mota e Pinto observam cerca de 0,3~s entre receber uma ordem e iniciar a impressão \cite{mota2026industrial}. Nenhum desses intervalos inclui a execução completa de uma tarefa robótica.
+
+\begin{table}[H]
+\caption{Escopo das avaliações mais próximas da proposta.}
+\label{tab:relacionados}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}lZ@{}}
+\toprule
+Estudo & Objeto da avaliação \\
+\midrule
+Alves et al. \cite{alves2023development} & Contexto e atuação na irrigação.\\
+Ojo et al. \cite{ojo2026cropdt} & Monitoramento e ajuste de luz.\\
+Mota e Pinto \cite{mota2026industrial} & Ordem digital e início da fabricação.\\
+Ge et al. \cite{ge2027harvesting} & Sequência de colheita de morangos.\\
+Salman et al. \cite{salman2026agribt} & Planejamento por árvores de comportamento.\\
+Cuaran et al. \cite{cuaran2026visual} & Decisão visual em horticultura.\\
+Zhao et al. \cite{zhao2026harvestflex} & Colheita de morangos com VLA.\\
+Khanal et al. \cite{khanal2025vla} & Manipulação de produtos agrícolas em laboratório.\\
+Anh et al. \cite{anh2026vision} & Reconhecimento visual de estados de atuadores.\\
+\midrule
+Este trabalho & Do alerta IoT à coleta por VLA e ao retorno de imagem.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Arquitetura}
+\label{sec:arquitetura}
+A Figura~\ref{fig:arquitetura} mostra dois fluxos que compartilham a telemetria. O IoT Agent JSON encaminha os atributos dos sensores ao Orion. Em paralelo, o serviço de regras recebe amostras MQTT e avalia a perda de comunicação. Ele consulta a configuração de automação mantida no Orion e, quando as condições são atendidas, publica uma ordem vinculada ao alerta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/arquitetura.pdf}
+\caption{Integração da telemetria, das regras e do executor. A consulta ao GR00T e a entrega do JPEG usam interfaces próprias.}
+\label{fig:arquitetura}
+\end{figure}
+
+O executor identifica a bancada, conduz a base até a posição de trabalho e envia ao GR00T a observação visual e a instrução. As ações retornadas controlam o braço e a garra. O \textit{gateway} recebe o estado da missão e disponibiliza a imagem final para inspeção. O identificador do comando permite distinguir o recebimento da ordem, a verificação da coleta e a entrega da imagem.
+
+\section{Implementação}
+\label{sec:implementacao}
+A Tabela~\ref{tab:versoes} reúne a configuração declarada no projeto. A simulação representa o ambiente, o robô e as câmeras. Os serviços de comunicação, de contexto e de inferência executam suas rotinas de processamento. A navegação da base segue um modelo cinemático diferencial. O ensaio não mede tração das rodas nem resposta de motores físicos.
+
+\begin{table}[H]
+\caption{Configuração de referência dos componentes.}
+\label{tab:versoes}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}lZ@{}}
+\toprule
+Componente & Configuração declarada\\
+\midrule
+Simulação & ManiSkill2 e SAPIEN, com Google Robot no SimplerEnv\\
+Política & GR00T N1.7, variante SimplerEnv-Fractal, servidor externo\\
+Percepção & Câmera de cabeça, $320\times256$ pixels\\
+Comunicação & Eclipse Mosquitto 2.0.18\\
+Contexto & Orion 4.1.0 e IoT Agent JSON 3.7.0\\
+Supervisão & Godot 4.7 e \textit{gateway} WebSocket\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A Tabela~\ref{tab:topicos} identifica os canais do contrato MQTT. A telemetria usa qualidade de serviço (QoS) 0. Ordens, alertas e confirmações usam QoS 1. Como uma mensagem pode ser reenviada, a avaliação conta ordens distintas por identificador. O cliente obtém o JPEG por HTTP no \textit{gateway} e tenta decodificá-lo antes de registrar a entrega.
+
+\begin{table}[H]
+\caption{Tópicos MQTT sob o prefixo \texttt{pel220/v1/}. O sinal \texttt{+} representa um nível variável do tópico.}
+\label{tab:topicos}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}lcZ@{}}
+\toprule
+Sufixo do tópico & QoS & Informação\\
+\midrule
+\texttt{environment/sample/+} & 0 & Amostra do sensor\\
+\texttt{alerts/+} & 1 & Estado do alerta\\
+\texttt{commands/rules} & 1 & Ordem automática\\
+\texttt{acks/+} & 1 & Confirmação da ordem\\
+\texttt{mission/state} & 1 & Etapa da missão\\
+\texttt{robot/state} & 0 & Estado do robô\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Gêmeo digital}
+\label{sec:gemeo}
+O Godot recebe a geometria da estufa e as atualizações de posição do simulador. A interface permite acompanhar sensores, alertas e missões e enviar comandos pelo \textit{gateway}. O ManiSkill mantém o estado usado para verificar a coleta. Dessa forma, uma mudança de pose na interface, por si só, não conta como sucesso.
+
+A integração reproduz o intercâmbio bidirecional associado ao conceito de gêmeo digital \cite{kritzinger2018,iso30173} em uma planta simulada. A avaliação mede a disponibilidade da imagem no \textit{gateway}. A fidelidade da renderização e o atraso até a exibição no Godot permanecem sem medição.
+
+\section{Avaliação Experimental}
+\label{sec:avaliacao}
+Avaliamos separadamente a detecção de falhas (E03) e a coleta de frutas com o GR00T (E05). Em seguida, reunimos essas funções em uma intervenção autônoma (E08). A Figura~\ref{fig:metodologia} mostra como os ensaios isolados ajudam a localizar falhas na missão completa. O E10 retoma a tarefa de E05 para estudar a frequência de atualização das ações. Essa extensão tem protocolo definido e ainda não possui resultados na campanha analisada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/metodologia.pdf}
+\caption{Desenho experimental. As setas representam a combinação das funções testadas em E03 e E05. O E08 tem episódios próprios. A linha tracejada separa a extensão planejada.}
+\label{fig:metodologia}
+\end{figure}
+
+\subsection{Protocolo e critérios de sucesso}
+\label{sec:protocolo}
+A campanha reuniu 26 episódios elegíveis, dos quais seis pertencem ao E03, doze ao E05 e oito ao E08. Excluímos os pilotos e a campanha parcial anterior. A cada episódio, o programa recriou a cena e registrou a semente e os eventos por identificador. Antes das tarefas com o GR00T, cinco consultas de aquecimento ficaram fora da medição.
+
+A coleta exigiu que a garra segurasse o objeto correto e o mantivesse pelo menos 5~cm acima da altura inicial de repouso durante 1~s contínuo de tempo simulado. O avaliador consultou a identidade do objeto, a preensão e a altura no simulador. A política recebeu a imagem e a instrução, sem acesso à posição de referência usada pelo avaliador. O critério de sucesso não exigiu o depósito da fruta no recipiente.
+
+A Tabela~\ref{tab:requisitos} apresenta as metas de engenharia definidas para os ensaios. Elas orientam a interpretação das taxas observadas nesta amostra exploratória.
+
+\begin{table}[H]
+\caption{Critérios de avaliação da campanha executada.}
+\label{tab:requisitos}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}llZ@{}}
+\toprule
+ID & Ensaio & Critério\\
+\midrule
+R2 & E05 e E08 & Separar os tempos de inferência e movimento.\\
+R3 & E05 & Atingir 80\% de coletas em até 60~s.\\
+R7 & E03 & Detectar ao menos 95\% das perdas, ter até 5\% de falsos alarmes e nenhum alerta com o detector desligado.\\
+R8 & E08 & Concluir ao menos 80\% das missões com imagem e evitar disparos nos controles.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{E03 -- Detecção de perda de mensagens}
+\label{sec:e03}
+Na estufa convencional, o sensor virtual de temperatura e umidade \texttt{dht001} publicava a cada 5~s. Após 30~s de estabilização, testamos três condições, cada uma duas vezes. Na primeira, o sensor operou normalmente. Na segunda, o simulador descartou todas as mensagens do sensor. Na terceira, repetimos a perda com o detector desabilitado. A automação do robô permaneceu desligada.
+
+Observamos cada condição por 50~s e acompanhamos o sistema por mais 50~s após a retirada da falha ou o instante equivalente no controle. A regra abre um alerta se a última amostra tiver mais de 20~s ou se a perda estimada atingir 30\% em uma janela móvel de até 12 intervalos, após pelo menos quatro intervalos observados. Usamos o primeiro alerta pertinente de cada episódio. Apenas os quatro casos com detector ativo entraram na matriz de confusão. Os outros dois verificaram o efeito de desabilitar a regra.
+
+\subsection{E05 -- Coleta isolada com o GR00T}
+\label{sec:e05}
+Na estufa de frutas, o robô iniciou a tarefa junto à bancada. Para cada alvo (maçã, banana e berinjela), executamos duas tentativas na posição nominal e duas com deslocamento aleatório de até 2~cm em cada eixo horizontal. A instrução especificou o objeto e a superfície, como em \textit{Pick up the banana from the table}. O tempo limite foi de 60~s desde a publicação do comando. Essa configuração permite observar a manipulação sem incluir o trajeto até a bancada.
+
+\subsection{E08 -- Do alerta à intervenção autônoma}
+\label{sec:e08}
+Em seis episódios, associamos a perda de mensagens do DHT a uma bancada, com duas missões por fruta. A regra deveria gerar uma única ordem automática. O robô partia da base, percorria o corredor e tentava retirar o objeto da mesa. A missão só contava como sucesso se houvesse detecção, ordem correlacionada ao alerta, chegada e coleta verificada em até 180~s desde a falha, seguidas de uma imagem JPEG decodificável em até 10~s após a coleta.
+
+Os dois controles mantiveram a automação ativa. Em um deles, o sensor operou normalmente. No outro, houve perda com o detector desligado. Em ambos, o resultado esperado era a ausência de missão. Esses controles foram analisados separadamente das seis intervenções previstas.
+
+\subsection{E10 -- Horizonte de ação na coleta de banana}
+\label{sec:e10}
+O E10 investigará quantas ações o robô deve executar antes de consultar novamente o GR00T com uma imagem atualizada. O parâmetro \texttt{n\_action\_steps} definirá horizontes de 1, 3 e 8 ações por consulta. O programa também ajustará \texttt{pick\_n\_action\_steps}, que prevalece nas tarefas de coleta. O horizonte de execução é distinto do comprimento da sequência prevista pelo modelo.
+
+Cada horizonte será testado nas mesmas 30 condições iniciais da banana, 15 nominais e 15 deslocadas em até 2~cm por eixo, totalizando 90 novas tentativas. As seis ordens possíveis dos três horizontes ocorrerão cinco vezes cada. Três episódios-piloto, fora da amostra, verificarão os horizontes efetivos. O ensaio preservará a instrução, o critério de coleta e o prazo de E05. Compararemos a taxa de sucesso e o custo acumulado de inferência por horizonte, além do número de ações e consultas por tentativa. O tempo até a coleta será comparado apenas entre pares de sucessos. Nenhum episódio de E05 ou E08 será reutilizado.
+
+\subsection{Medições e análise}
+\label{sec:tempos}
+Os serviços usaram a mesma base de tempo monotônico para registrar os eventos. Medimos o intervalo da injeção ao primeiro alerta, o tempo da publicação do comando à coleta e, no E08, o tempo da injeção à coleta. O intervalo adicional até a imagem inclui sua recuperação e decodificação pelo cliente. Apenas o requisito de retenção da fruta usa o tempo simulado.
+
+A taxa de sucesso, em porcentagem, é $100S/N$, em que $S$ é o número de sucessos e $N$ o de tentativas elegíveis na condição. Mantivemos no denominador as falhas por tempo ou por limite de ações. Calculamos intervalos de confiança de 95\% pelo método de Wilson. As curvas acumuladas dividem as coletas concluídas até cada instante pelo total de tentativas do grupo.
+
+Para os tempos de conclusão, usamos os sucessos verificados. A mediana e o percentil 95 (P95) descrevem as durações observadas, com interpolação linear entre valores ordenados. Para a inferência, calculamos primeiro a mediana das chamadas de cada episódio e depois a mediana entre episódios. Assim, uma tentativa longa não tem peso maior por acumular mais consultas.
+
+\section{Apresentação dos resultados}
+\label{sec:resultados}
+A Tabela~\ref{tab:resultados} resume os desfechos medidos nos três ensaios executados. Em E03, medimos a detecção nas perdas e os falsos alarmes nos controles normais. As taxas de E05 e E08 referem-se à coleta isolada e à intervenção completa, respectivamente. Como cada ensaio responde a uma pergunta diferente, não calculamos uma taxa conjunta para os 26 episódios.
+
+\begin{table}[H]
+\caption{Desfechos principais e intervalos de Wilson de 95\%.}
+\label{tab:resultados}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}Zrrr@{}}
+\toprule
+Desfecho & Casos & Taxa & IC de 95\%\\
+\midrule
+\estufaresultados
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{E03 -- Detecção e retorno da telemetria}
+A Figura~\ref{fig:e03det}A mostra dois verdadeiros positivos e dois verdadeiros negativos. Não houve falso positivo nem falso negativo. A sensibilidade e a precisão foram de 100\%, com $F_1=1$. No painel B, o acerto significa emitir alerta quando houve perda com detector ativo e permanecer sem alerta nas outras condições. Com o detector desligado, não houve disparos (0/2).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E03_deteccao.pdf}
+\caption{E03. Matriz de confusão para o detector ativo (A) e proporção de respostas esperadas por condição (B).}
+\label{fig:e03det}
+\end{figure}
+
+A mediana da injeção ao alerta foi de 15,036~s. A Figura~\ref{fig:e03tempo}A mostra os dois tempos individuais. O detector usou como referência a última amostra válida, recebida cerca de 5~s antes da injeção. Quando o alerta foi aberto, a idade dessa amostra era de aproximadamente 20,045~s nos dois episódios. Isso explica por que o tempo medido a partir da falha ficou abaixo do limiar de 20~s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E03_tempos.pdf}
+\caption{E03. Latência de detecção nas duas perdas (A) e eventos desde a primeira injeção até o fim da observação (B).}
+\label{fig:e03tempo}
+\end{figure}
+
+No episódio da Figura~\ref{fig:e03tempo}B, a perda terminou aos 50,11~s. Em cada episódio positivo, o simulador descartou dez mensagens e o \textit{gateway} voltou a receber dados após a restauração. Não houve registro de encerramento do alerta até o fim da janela de acompanhamento. Por isso, o tempo de resolução permanece indeterminado.
+
+\subsection{E05 -- Coleta por fruta e posição}
+O robô coletou a maçã em 4/4 tentativas, a banana em 2/4 e a berinjela em 1/4. A Figura~\ref{fig:e05frutas}A mostra que a diferença entre as posições se concentrou na berinjela. Para a maçã e a banana, as contagens de sucesso foram iguais nas duas posições. No painel B, cada ponto corresponde ao tempo de uma coleta. A berinjela deslocada não tem ponto porque as duas tentativas falharam.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E05_frutas.pdf}
+\caption{E05. Coletas por fruta e posição, com duas tentativas por condição (A), e tempos individuais de sucesso (B).}
+\label{fig:e05frutas}
+\end{figure}
+
+A taxa de sucesso foi de 66,7\% na posição nominal (4/6) e 50,0\% na deslocada (3/6). Nas sete coletas, o tempo variou de 15,61 a 59,80~s, com mediana de 22,32~s. As cinco falhas atingiram o limite de 60~s. Em duas, o simulador não registrou preensão. Nas outras três, a garra chegou a segurar o objeto, mas a elevação máxima ficou abaixo de 3~cm.
+
+A Figura~\ref{fig:e05curva}A mostra que as duas primeiras coletas ocorreram com o objeto deslocado. A posição nominal atingiu quatro sucessos antes de 40~s, enquanto o último sucesso na posição deslocada ocorreu a apenas 0,20~s do limite. O painel B mostra as medianas de inferência dos 12 episódios, entre 104,55 e 115,10~ms. A mediana entre episódios foi de 111,12~ms.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E05_curva_inferencia.pdf}
+\caption{E05. Proporção acumulada de coletas por posição (A) e mediana do tempo por consulta em cada episódio (B).}
+\label{fig:e05curva}
+\end{figure}
+
+O E05 registrou 2\,771 chamadas ao modelo. A mediana foi de 120 chamadas nas tentativas bem-sucedidas e de 334 nas falhas. A Figura~\ref{fig:e05exec} separa o tempo entre o recebimento da ordem e a coleta nos sete sucessos. Somados esses intervalos, 60,8\% corresponderam à inferência, 35,8\% ao movimento e 3,4\% às demais operações. Não houve sobreposição registrada entre movimento e inferência.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E05_execucao.pdf}
+\caption{E05. Tempo do executor em cada coleta concluída. A numeração distingue os sucessos de cada fruta em ordem de execução.}
+\label{fig:e05exec}
+\end{figure}
+
+\subsection{E08 -- Intervenção autônoma}
+Nas seis injeções com intervenção prevista, o detector abriu um alerta, a regra emitiu exatamente uma ordem automática e o robô chegou à bancada. A Figura~\ref{fig:e08etapas}A localiza a redução de seis para quatro missões na etapa de coleta. Cada uma das quatro coletas gerou uma imagem válida no prazo. Nos dois controles, nenhuma missão foi iniciada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E08_etapas_curva.pdf}
+\caption{E08. Missões que atingiram cada etapa (A) e proporção acumulada de coletas desde a falha (B). As duas falhas permanecem no denominador.}
+\label{fig:e08etapas}
+\end{figure}
+
+A curva da Figura~\ref{fig:e08etapas}B começa a subir aos 43,31~s e atinge 4/6 aos 74,29~s. A Figura~\ref{fig:e08frutas}A detalha os resultados por fruta. As duas missões com maçã tiveram sucesso, assim como uma das duas com banana e uma das duas com berinjela. O painel B mostra que as duas coletas de maçã foram as mais rápidas. A coleta bem-sucedida de banana foi a mais demorada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E08_frutas.pdf}
+\caption{E08. Sucesso integrado por fruta (A) e tempo da injeção à coleta nas quatro missões concluídas (B).}
+\label{fig:e08frutas}
+\end{figure}
+
+As missões sem sucesso, uma com banana e outra com berinjela, atingiram o limite de 360 ações. Nos dois casos, houve preensão, mas a elevação máxima ficou abaixo de 2~cm. A Figura~\ref{fig:e08cron} compara uma coleta de maçã e a tentativa malsucedida com banana. O robô chegou às duas bancadas em cerca de 28~s desde a injeção. Na primeira missão, a coleta foi verificada aos 43,31~s. Na segunda, a execução terminou aos 88,83~s, antes do limite de 180~s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E08_cronologia.pdf}
+\caption{E08. Sequência de eventos em uma missão com maçã (A) e outra com banana (B). Os tempos partem da injeção. As setas indicam ordem, sem escala temporal.}
+\label{fig:e08cron}
+\end{figure}
+
+A Figura~\ref{fig:e08exec} mostra a composição do tempo do executor após a recepção da ordem. Nos quatro sucessos, a navegação e os movimentos do braço e da garra ocuparam juntos 62,8\% do tempo, a inferência ocupou 35,1\% e os demais intervalos, 2,1\%. A mediana do tempo de inferência por episódio, considerando as seis missões, foi de 103,54~ms por consulta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figuras/E08_execucao.pdf}
+\caption{E08. Tempo do executor por missão concluída. O intervalo inclui o deslocamento até a bancada e exclui a espera pela detecção e pela imagem.}
+\label{fig:e08exec}
+\end{figure}
+
+\subsection{Tempos de resposta e retorno visual}
+\label{sec:latencias}
+A Tabela~\ref{tab:latencias} distingue os instantes de início e fim de cada medição. Em E08, a mediana da detecção foi de 15,027~s. Entre a abertura do alerta e a publicação da ordem transcorreram 0,474~ms na mediana. Entre a publicação e a recepção pelo executor, a mediana foi de 1,628~ms. Essas medições incluem processamento nos serviços envolvidos.
+
+\begin{table}[H]
+\caption{Latências observadas. Cada linha informa sua unidade e o número de episódios com os dois eventos registrados.}
+\label{tab:latencias}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}Zrrr@{}}
+\toprule
+Intervalo & $n$ & Mediana & P95\\
+\midrule
+\estufalatencias
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nos quatro sucessos de E08, o cliente obteve um JPEG de $320\times256$ pixels por missão. A entrega ocorreu em 4/4 das coletas e em 4/6 das intervenções previstas. A mediana da falha à imagem foi de 53,82~s, calculada por episódio, sem somar medianas de etapas. Os registros comprovam a decodificação dos arquivos. A legibilidade e a suficiência das imagens para uma pessoa confirmar a coleta permanecem sem avaliação.
+
+\section{Discussão}
+\label{sec:discussao}
+\subsection{O que a integração entre IoT e VLA demonstrou}
+A principal evidência da integração é a possibilidade de acompanhar, no mesmo episódio, a perda de telemetria, o alerta, a ordem, a chegada e o resultado da manipulação. A arquitetura estende o uso de contexto para acionar equipamentos, presente no controle de irrigação de Alves et al. \cite{alves2023development}, a uma tarefa que exige deslocamento e preensão. Se a avaliação terminasse na chegada à bancada, as seis missões seriam consideradas bem-sucedidas. A verificação da coleta revelou duas falhas que os registros de comunicação, isoladamente, deixariam passar.
+
+Em E03, o sistema voltou a receber amostras sem registrar o encerramento do alerta. Uma hipótese é que a janela de 12 intervalos entre amostras tenha mantido a fração de perda acima do limiar de 30\% mesmo após a retomada. Para testar essa hipótese, seria necessário prolongar o acompanhamento e registrar a evolução da fração de perda até o encerramento do alerta. Os dados atuais permitem avaliar a detecção, mas não a duração da recuperação.
+
+\subsection{Limites da coleta e custo da inferência}
+As estimativas pontuais de E03 satisfizeram R7. O limite inferior de 34,2\% para a sensibilidade mostra a incerteza associada a apenas duas perdas. E05 e E08 ficaram abaixo da meta de 80\% de R3 e R8. Converter uma das duas falhas de E08 em sucesso elevaria a taxa para 5/6 (83,3\%). Assim, a diferença entre 58,3\% e 66,7\% não demonstra vantagem do modo autônomo. Além do tamanho da amostra, os ensaios diferem na posição inicial, na navegação e no prazo de execução.
+
+A separação de tempos prevista em R2 mostrou que o peso relativo da inferência depende da tarefa. Em E05, o robô já estava diante da mesa e a inferência ocupou a maior parcela do tempo dos sucessos. Em E08, o deslocamento passou a compor o tempo de movimento. A maior quantidade de consultas nas falhas de E05 também pode ser consequência da tentativa prolongada de pegar a fruta. Os dados não permitem atribuir o insucesso ao custo da inferência.
+
+Essa observação motiva o E10. Executar mais ações a cada consulta pode reduzir a frequência de inferência, mas também adia a próxima correção visual. Escolhemos a banana por ter produzido dois sucessos e duas falhas em E05. A comparação planejada usará as mesmas condições iniciais em cada horizonte.
+
+\subsection{Comparação com a literatura e validade}
+Zhao et al. relatam 74,0\% de sucesso e 32,6~s em média por ciclo com uma política VLA ajustada à colheita de morangos em ambiente real \cite{zhao2026harvestflex}. Khanal et al. relatam 96,25\% de sucesso com um humanoide em ensaios de categoria única em laboratório \cite{khanal2025vla}. Em E05, os 22,32~s representam a mediana dos sucessos com a fruta solta sobre uma bancada. A taxa de 58,3\% inclui os cinco episódios encerrados por tempo. Diferenças de robô, contato, objeto e critério de término impedem usar as taxas desses estudos como referência direta de superioridade.
+
+A disponibilidade de imagens constitui outra fronteira da avaliação. Anh et al. estudam a interpretação visual de estados de atuadores \cite{anh2026vision}. Aqui, o simulador verifica a preensão e a elevação, e a imagem serve à supervisão. Seria necessário comparar avaliações independentes das imagens com os estados do simulador para medir a confiabilidade de uma verificação visual.
+
+Cada fruta foi associada a uma bancada específica. Em E08, o trajeto também varia com o alvo, o que impede isolar o efeito da fruta sobre o tempo total. Em E05, a diferença entre posições corresponde a uma única coleta. O número reduzido de coletas limita a precisão das estimativas e torna o P95 descritivo. A execução local, a aleatoriedade do servidor de inferência e a física simulada limitam a transferência das estimativas a outras instalações \cite{gao2026simtoreal,wang2025vlatest}.
+
+\section{Segurança e confiabilidade}
+\label{sec:seguranca}
+A perda de telemetria de um sensor e a interrupção do canal de comando são eventos distintos. Os controles de E08 verificaram o disparo de missões em duas condições específicas. A Tabela~\ref{tab:stride} delimita outras ameaças segundo o modelo STRIDE e separa os mecanismos presentes na configuração das medidas que ainda exigem avaliação.
+
+\begin{table}[H]
+\caption{Ameaças e cobertura da configuração de referência.}
+\label{tab:stride}
+\estufatab
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}Z@{}}
+\toprule
+Ameaça & Mecanismo ou limite identificado\\
+\midrule
+Falsificação de identidade & O Mosquitto exige autenticação.\\
+Adulteração & O serviço valida o esquema das mensagens. A integridade do enlace não foi ensaiada.\\
+Repúdio & Identificadores relacionam ordens a eventos, sem garantia criptográfica de autoria.\\
+Exposição de dados & O acesso à imagem exige credencial. O sigilo do transporte não foi avaliado.\\
+Negação de serviço & Há limites de fila e tamanho de mensagem. A saturação não foi testada.\\
+Elevação de privilégio & As permissões MQTT são definidas por tópico. A campanha não avaliou violações de acesso.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Os limites de tempo e de ações interromperam tentativas sem coleta. A segurança de uma instalação física também exigiria avaliar comandos conflitantes, perda de enlace, entradas visuais perturbadas e mecanismos independentes de parada \cite{gao2026simtoreal,yang2026vlaagricultural}.
+
+\section{Conclusão}
+\label{sec:conclusao}
+A integração entre IoT e VLA permitiu que uma perda de telemetria desencadeasse uma missão de coleta na estufa simulada. O detector identificou as duas perdas de E03 com a regra ativa. O robô coletou a fruta em 7/12 tentativas isoladas e concluiu 4/6 missões autônomas com imagem. Nessas quatro missões, a mediana da falha à coleta foi de 53,75~s.
+
+As seis missões chegaram à bancada. As duas falhas seguintes ocorreram na manipulação e mantiveram o sucesso integrado abaixo da meta de 80\%. Os próximos ensaios devem investigar o efeito do horizonte de ação na coleta de banana e acompanhar a resolução dos alertas após a restauração do sensor. A validação em uma estufa física permanece em aberto.
+
+\ifmodeloFEI
+\section{Referências}
+\label{sec:referencias}
+\printbibliography[heading=none]
+\else
+\begingroup\small
+\bibliographystyle{unsrt}
+\bibliography{referencias}
+\endgroup
+\fi
+
+
+\ifmodeloFEI\else\balance\fi
+\section*{Apêndice de reprodutibilidade}
+\label{sec:apendice_dados}
+\input{repositorio.tex}
+
+O perfil reduzido do programa usa a semente de campanha 22003 e define sementes por episódio. A semente local cobre o simulador e os geradores do cliente. O servidor externo do GR00T não expõe ao cliente o controle da própria semente.
+
+Os 26 identificadores em \texttt{trials.csv} associam as condições e os desfechos aos 105\,386 registros de \texttt{events.jsonl}. O arquivo \texttt{metrics.csv} contém os indicadores agregados e \texttt{snapshots.csv} contém as dimensões, os tamanhos e os resumos SHA-256 das quatro imagens. Os painéis da avaliação usam os dados por tentativa e uma seleção dos eventos, preservando a ordem dos episódios.
+
+Há uma particularidade no rastreamento de E08. O campo de instrução publicado pelo serviço de regras contém o texto padrão sobre um cilindro. Na cena de frutas, o executor substitui esse texto por uma instrução derivada da bancada e da linha antes de chamar o GR00T. Os identificadores dos objetos registrados pelo avaliador correspondem às três frutas previstas. Registrar também o texto final recebido pelo servidor tornaria esse caminho diretamente auditável.
+
+As versões da Tabela~\ref{tab:versoes} provêm da configuração do projeto. Os registros de análise não incluem o manifesto completo da máquina, a revisão exata de compilação nem a identificação dos pesos carregados pelo servidor. Esses dados devem acompanhar uma replicação para permitir comparar latências entre máquinas.
+
+\section*{Agradecimentos}
+Os autores agradecem a disponibilização do laboratório e da infraestrutura da disciplina PEL 220.
+\end{document}

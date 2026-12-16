@@ -1,0 +1,352 @@
+% =============================================================================
+%  main.tex — ARTIGO DO PROJETO FINAL da PEL 220 (Internet das Coisas e
+%  Gêmeos Digitais), modelo INOVA FEI (tcc.cls). NÃO edite tcc.cls.
+%
+%  ETAPA 2 — protocolo experimental reduzido (26 episódios planejados), sem resultados medidos. Tudo o que depende de dados que só você tem (resultados,
+%  versões, modelo VLA, robô, URL) está em VERMELHO via \preencher{...}.
+%  Antes de entregar, preencher os campos pendentes e revisar resumo e conclusão.
+%  Resultados e discussão serão escritos depois da coleta. tcc.cls preservado.
+%
+%  Compilação: pdfLaTeX + Biber (latexmk -pdf main_etapa2_reduzida.tex).
+% =============================================================================
+\documentclass{tcc}
+\usepackage{amsmath}
+\lhead{PEL 220 -- Internet das Coisas e Gêmeos Digitais}
+\renewcommand{\inovasemestre}{Projeto final -- 2026}
+\addbibresource{referencias_etapa2_reduzida.bib}
+
+\begin{document}
+% --------------------------- CAPA DO ARTIGO ---------------------------------
+\inovacapa{
+\inovatitle{Integração de Internet das Coisas, Gêmeo Digital e Manipulação Robótica Baseada em VLA para Inspeção e Intervenção Autônoma em Estufas Simuladas}
+
+\autores{Integrante A$^1$, Integrante B$^1$, Integrante C$^1$}
+
+\filiacao{$^1$ Programa de Pós-Graduação em Engenharia Elétrica -- Centro Universitário FEI}
+
+\email{integranteA@fei.edu.br, integranteB@fei.edu.br, integranteC@fei.edu.br}
+
+\orientador{Professor: Dr. Rafael Gomes Alves}
+
+\filiacao{PEL 220 -- Internet das Coisas e Gêmeos Digitais, Centro Universitário FEI}
+
+\email{ralves@fei.edu.br}
+
+\resumo{Sistemas de Internet das Coisas e gêmeos digitais em estufas permitem monitoramento ambiental e controle automático, mas a integração com intervenções que exigem deslocamento, percepção e manipulação robótica permanece um desafio. Este trabalho apresenta uma prova de conceito de arquitetura que integra gerenciamento de contexto, MQTT, uma estufa simulada, representação digital e manipulação guiada por modelos de Visão-Linguagem-Ação (VLA). Propõe-se uma avaliação exploratória em três ensaios: detecção de perda de comunicação, coleta de frutas por VLA e intervenção autônoma desencadeada pela regra de anomalia. A metodologia distingue os tempos desde a injeção de uma falha e desde a emissão do comando até a conclusão, além dos tempos de inferência e execução, incluindo possíveis sobreposições. Avalia-se o desempenho do VLA em três classes de frutas, em posições nominais e deslocadas, sem comparação com outro controlador. \preencher{Inserir resultados reais de latência, taxa de sucesso e limitações após os ensaios.}}
+
+\keyword{Internet das Coisas, Gêmeo Digital, Visão-Linguagem-Ação, MQTT, Estufas Inteligentes}
+}
+
+% =============================================================================
+\section{Introdução}
+\label{sec:intro}
+Sistemas de Internet das Coisas (IoT) e gêmeos digitais em ambientes agrícolas controlados, como estufas, sustentam o monitoramento contínuo e o controle em malha fechada de variáveis como iluminação e irrigação \cite{ojo2026cropdt,alves2023development,Slimani2026VirtualGreenhouse}. Em paralelo, a escassez de mão de obra e a variabilidade de ambientes não estruturados motivam o uso de robôs guiados por modelos de Visão-Linguagem-Ação (VLA) \cite{kang2025review,yang2026vlaagricultural}.
+
+Embora sistemas de IoT e gêmeos digitais já viabilizem o controle automatizado de atuadores fixos, a ampliação dessas arquiteturas para intervenções que demandam deslocamento, percepção visual e manipulação robótica permanece um desafio de integração. Anh et al. investigam a diferença entre registro de comandos e evidências visuais de sua execução \cite{anh2026vision}.
+
+Há trabalhos que acionam intervenções a partir de mudanças de estado digital \cite{alves2023development,mota2026industrial}. Outros utilizam LLM, VLM ou VLA em robótica agrícola \cite{ge2027harvesting,zhao2026harvestflex,khanal2025vla}. No conjunto de estudos revisados, não foi identificada uma arquitetura que reúna monitoramento ambiental, detecção de anomalias, acionamento automático de um manipulador móvel por gerenciamento de contexto e VLA, e avaliação da cadeia de diagnóstico, decisão e execução. Revisões indicam lacunas na validação em campo e no controle de risco \cite{gao2026simtoreal}.
+
+Este trabalho investiga se uma arquitetura de IoT e gêmeo digital permite integrar detecção de anomalias e intervenção robótica em uma estufa simulada, qual é a latência da resposta e como se distribui entre seus componentes, qual é o desempenho observado da manipulação VLA em três frutas e duas condições de posicionamento. Investiga-se também a disponibilização de registros visuais para supervisão remota. A coleta e eventual deposição de frutas são tarefas representativas de intervenção, não reparos de equipamentos agrícolas. Trata-se de uma prova de conceito com planta simulada, não de validação em uma estufa comercial.
+
+As contribuições propostas são:
+\begin{itemize}
+  \item uma arquitetura integrada de IoT, representação digital e robótica móvel para monitoramento, detecção de anomalias e acionamento de intervenções por gerenciamento de contexto (Seções~\ref{sec:arquitetura} e~\ref{sec:implementacao});
+  \item integração de uma política VLA ao fluxo de comunicação e gerenciamento de tarefas;
+  \item uma metodologia exploratória e reprodutível de avaliação quantitativa de detecção de anomalias, manipulação VLA e resposta ponta a ponta (Seção~\ref{sec:avaliacao});
+  \item uma prova de conceito em simulação física, com injeção de falhas e disponibilização de registros visuais para a supervisão remota.
+\end{itemize}
+
+A Seção~\ref{sec:fundamentacao} apresenta conceitos e compara trabalhos relacionados; a Seção~\ref{sec:arquitetura} trata de requisitos e decisões de projeto; a Seção~\ref{sec:implementacao} descreve a implementação, os tópicos MQTT e o modelo de dados; a Seção~\ref{sec:gemeo} especifica o gêmeo digital; a Seção~\ref{sec:avaliacao} especifica os ensaios e a análise dos resultados a coletar; a Seção~\ref{sec:seguranca} analisa ameaças e resiliência; a Seção~\ref{sec:conclusao} conclui.
+
+% =============================================================================
+\section{Fundamentação e trabalhos relacionados}
+\label{sec:fundamentacao}
+
+\subsection{Conceitos}
+A organização em camadas de IoT é inspirada na arquitetura de referência ISO/IEC 30141 \cite{iso30141}; não se reivindica conformidade normativa integral.
+
+A ISO/IEC 30173 fornece conceitos e terminologia sobre gêmeos digitais. A taxonomia de Kritzinger et al. distingue: \emph{modelo digital} (sem fluxo automático entre objeto físico e digital), \emph{sombra digital} (fluxo automático do físico para o digital) e \emph{gêmeo digital} (fluxo automático nos dois sentidos) \cite{iso30173,kritzinger2018}. Essa classificação é aplicada na Seção~\ref{sec:gemeo}.
+
+Três classes de modelos aparecem na literatura e são aqui distinguidas. Modelos de linguagem (LLM) e de visão-linguagem (VLM) atuam como planejadores de alto nível, produzindo sequências, árvores de comportamento ou decisões \cite{ge2027harvesting,salman2026agribt,cuaran2026visual}. Modelos VLA mapeiam imagens e instruções diretamente em ações do robô \cite{zhao2026harvestflex,khanal2025vla,cheema2026systematic}. O tempo de inferência de um LLM ou VLM não equivale ao de uma política VLA, e este trabalho não os trata como equivalentes. Políticas VLA podem ser sensíveis à pose da câmera e à iluminação: na simulação de Wang et al., 61,3\% e 34,0\% dos casos inicialmente bem-sucedidos continuaram bem-sucedidos após perturbações de iluminação e pose, respectivamente \cite{wang2025vlatest}, e VLMs zero-shot caíram de 86,7\% para menos de 10\% em tarefas de longo horizonte \cite{cuaran2026visual}. Por isso, a política VLA é aqui destinada a tarefas curtas de manipulação, e a supervisão determinística é tratada como requisito de projeto \cite{gao2026simtoreal}. A família GR00T exemplifica políticas condicionadas à visão e linguagem \cite{nvidia2025groot}; a versão e o checkpoint utilizados serão registrados na avaliação.
+
+\subsection{Trabalhos relacionados}
+Os trabalhos são organizados por abordagem. A Tabela~\ref{tab:relacionados} resume os mais próximos.
+
+\textbf{Comunicação e sincronização IoT--gêmeo digital.} Alves et al. acionam irrigação a partir do \textit{Orion Context Broker}, com atuadores simulados \cite{alves2023development}. Ojo et al. combinam LoRaWAN, borda e controle PID de luz, com latência média de 165,24 ms para microclima \cite{ojo2026cropdt}. Slimani et al. sincronizam gêmeo e atuadores via MQTT com interface de realidade virtual \cite{Slimani2026VirtualGreenhouse}. Em ambiente industrial, Mota e Pinto disparam impressão 3D a partir do estado digital, com cerca de 0,3 s entre a chegada da ordem ao nó de fabricação e o início da impressão \cite{mota2026industrial}; Alvares et al. e Zong et al. combinam MQTT e OPC UA em células robóticas \cite{alvares2025digital,zong2021multirobot}. Nenhum desses trabalhos usa manipulador guiado por VLA.
+
+\textbf{Planejamento com LLM/VLM.} Ge et al. usam LLM e VLM para ordenar a colheita de morangos com um manipulador móvel, com latência amortizada de 0,24 a 0,65 s por fruto e ciclo de cerca de 9,1 s \cite{ge2027harvesting}. Salman et al. traduzem linguagem natural em árvores de comportamento em simulação \cite{salman2026agribt}. Cuaran et al. relatam 5,4 s de latência de decisão, 1,8 s dos quais de VLM \cite{cuaran2026visual}.
+
+\textbf{Políticas VLA.} Zhao et al. ajustam políticas VLA em um robô de colheita real, com 74,0\% de sucesso e 32,6 s por colheita, e mostram que desacoplar inferência e controle melhora a estabilidade \cite{zhao2026harvestflex}. Khanal et al. reportam 96,25\% de sucesso em ensaios de categoria única, em laboratório com um humanoide \cite{khanal2025vla}. Revisões consolidam arquiteturas, otimizações e lacunas \cite{yang2026vlaagricultural,kang2025review,cheema2026systematic}.
+
+\textbf{Verificação, robustez e transferência sim-para-real.} Wang et al. mostram a fragilidade de VLA sob mudanças de cena em simulação \cite{wang2025vlatest}. Gao et al. observam que apenas 29\% dos estudos empíricos chegam a testes de campo e 33,3\% tratam controle de risco \cite{gao2026simtoreal}. Anh et al. usam VLMs como ``testemunhas'' visuais de atuadores e mostram que 32 quadros superam um único quadro em até 54,2 pontos no reconhecimento de estados dinâmicos, com generalização ruim entre pontos de vista \cite{anh2026vision}.
+
+\begin{table*}[t]
+\caption{Comparação com os trabalhos mais próximos. n/r: não reportado; n/d: não determinado a partir do material revisado.}
+\label{tab:relacionados}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.095\textwidth}|p{0.14\textwidth}|p{0.11\textwidth}|p{0.17\textwidth}|p{0.13\textwidth}|p{0.20\textwidth}|}
+\hline
+\textbf{Trabalho} & \textbf{Modelo de IA} & \textbf{Robô real?} & \textbf{Ambiente} & \textbf{Broker/gêmeo?} & \textbf{Latência reportada} \\ \hline
+\cite{alves2023development} & Lógica fuzzy & Não & Irrigação simulada & Sim (Orion) & n/r \\ \hline
+\cite{ojo2026cropdt} & Edge-AI (crescimento) & Não & Alface, NFT & Sim & 165,24 ms (sensores) \\ \hline
+\cite{mota2026industrial} & CNN-BiLSTM & Não (impressora 3D) & Laboratório, 9 nós & Sim & $\approx$0,3 s (recepção$\rightarrow$início) \\ \hline
+\cite{ge2027harvesting} & LLM/VLM & Sim (móvel) & Estufa & Não & 0,24--0,65 s/fruto \\ \hline
+\cite{salman2026agribt} & LLM + VLM & Não (simulado) & Gazebo & Não & n/r \\ \hline
+\cite{cuaran2026visual} & VLM zero-shot & n/d & Estufa & Não & 5,4 s (decisão) \\ \hline
+\cite{zhao2026harvestflex} & VLA & Sim & Estufa (bancada) & Não & 32,6 s/colheita \\ \hline
+\cite{khanal2025vla} & VLA & Sim (humanoide) & Laboratório & Não & n/r \\ \hline
+\cite{anh2026vision} & VLM (verificação) & Não & Estufa (vídeo) & Não & n/r \\ \hline
+\textbf{Este trabalho} & VLA & Não & Estufa simulada & Sim (Orion) & A medir (Seção~\ref{sec:avaliacao}) \\ \hline
+\end{tabular}
+\end{table*}
+
+Em síntese, as latências reportadas se referem a fronteiras de medição distintas: Ojo et al. medem aquisição de dados LoRaWAN e Mota e Pinto medem o intervalo da chegada da ordem ao nó de fabricação até o início da impressão. O planejamento LLM/VLM de Ge et al. não equivale à inferência de uma política VLA. Esses valores contextualizam ordens de grandeza, mas não constituem baselines diretos. A lacuna é a integração descrita na Seção~\ref{sec:intro}.
+
+% =============================================================================
+\section{Arquitetura}
+\label{sec:arquitetura}
+A Tabela~\ref{tab:requisitos} traduz o problema em metas de engenharia propostas, não limites normativos nem garantias. Os limiares são fixados antes da campanha, com calibração separada. Os ensaios não quantificam desempenho isolado de MQTT, sincronização gráfica ou segurança operacional; tais aspectos permanecem requisitos arquiteturais e temas de avaliação futura. A literatura contextualiza a ordem de grandeza da comunicação e das tarefas robóticas \cite{ojo2026cropdt,mota2026industrial,ge2027harvesting,zhao2026harvestflex}; não valida diretamente os limiares deste projeto.
+
+\begin{table}[H]
+\caption{Requisitos e critérios de avaliação propostos.}
+\label{tab:requisitos}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.10\linewidth}|p{0.55\linewidth}|p{0.20\linewidth}|}
+\hline
+\textbf{ID} & \textbf{Critério} & \textbf{Ensaio} \\ \hline
+R2 & Medir inferências e execução VLA, sem limite universal de inferência & E05/E08 \\ \hline
+R3 & Coleta correta $\geq80\%$ em até 60~s por tarefa isolada & E05 \\ \hline
+R7 & Sensibilidade $\geq95\%$; falso alarme $\leq5\%$; sem alerta com regra desabilitada & E03 \\ \hline
+R8 & Sucesso ponta a ponta $\geq80\%$ dentro das janelas definidas & E08 \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{arquitetura.pdf}{\includegraphics[width=0.85\textwidth]{arquitetura.pdf}}{\fbox{\parbox{0.75\textwidth}{\centering Diagrama da arquitetura a incorporar na etapa de documentação do programa.}}}
+\caption{Fluxo lógico previsto: telemetria simulada, gerenciamento de contexto e regras, prescrição de tarefas, execução robótica, sincronização de estado e retorno de evidência visual. As interfaces efetivas serão confirmadas na documentação da implementação.}
+
+\label{fig:arquitetura}
+\end{figure*}
+A Figura~\ref{fig:arquitetura} reserva o espaço para a descrição do fluxo lógico. O contexto reúne estados ambientais e informações de tarefas; o mecanismo de regras avalia condições de anomalia; o barramento MQTT integra mensagens de telemetria e comando conforme a configuração; o executor robótico responde à prescrição. A política VLA é destinada à manipulação de curto horizonte, enquanto o deslocamento até a bancada utiliza o controlador de navegação. A supervisão e a recuperação de falhas são requisitos a verificar, sem presumir garantias de segurança.
+
+As decisões de projeto são três. \textbf{(i) MQTT para comunicação orientada a eventos:} o paradigma publicar--assinar favorece o desacoplamento de componentes; a confirmação da execução requer eventos próprios. Não se realiza comparação experimental com HTTP, OPC UA ou ROS 2. \textbf{(ii) Prescrições de tarefas e supervisão:} a tarefa, sua identificação e condições operacionais devem permitir acompanhar e restringir o comportamento do executor \cite{gao2026simtoreal}. \textbf{(iii) Evidência visual sob demanda:} registra-se uma imagem associada à tarefa para apoiar inspeção remota, sem presumir rajadas de quadros nem verificação autônoma por VLM; sequências de imagens podem ser estudadas futuramente \cite{anh2026vision}.
+
+% =============================================================================
+
+\section{Implementação}
+\label{sec:implementacao}
+A implementação de referência reúne estufa com sensores e manipulador simulados no ManiSkill, serviços de gerenciamento de contexto FIWARE/Orion, comunicação MQTT por Mosquitto, inferência computacional com a família NVIDIA GR00T e representação tridimensional para supervisão em Godot. Os serviços de comunicação e inferência são executados efetivamente, embora planta, câmeras e movimentos sejam simulados. O fluxo exato de regras, gateway e interfaces entre módulos será confirmado na inspeção do programa. A Tabela~\ref{tab:versoes} reserva espaço para o ambiente experimental efetivamente utilizado.
+
+\begin{table}[H]
+\caption{Componentes e versões usados na avaliação.}
+\label{tab:versoes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.44\linewidth}|p{0.44\linewidth}|}
+\hline
+\textbf{Componente} & \textbf{Versão / modelo} \\ \hline
+Orion Context Broker & \preencher{versão} \\ \hline
+IoT Agent JSON & \preencher{versão} \\ \hline
+Mosquitto & \preencher{versão} \\ \hline
+Modelo VLA e pesos & \preencher{modelo, versão} \\ \hline
+Manipulador / ManiSkill & \preencher{modelo e versão} \\ \hline
+GPU e CPU do nó & \preencher{modelo} \\ \hline
+Câmeras virtuais & \preencher{pose, resolução, FOV} \\ \hline
+Godot / gateway & \preencher{versões/commit} \\ \hline
+\end{tabular}
+\end{table}
+
+O modelo lógico de instrumentação associa zonas, sensores, atuadores, anomalias, tarefas (identificador, instrução, estado e eventos temporais) e imagens (referência e instante de captura). Os nomes e esquemas reais das entidades serão verificados com o programa. Grandezas ambientais são registradas com suas unidades.
+
+A Tabela~\ref{tab:topicos} apresenta um esquema lógico de projeto, não a confirmação dos nomes ou níveis de QoS atualmente utilizados. Na campanha, identificadores de tarefa ou uma associação inequívoca registrarão a entrega e permitirão verificar duplicatas.
+
+\begin{table}[H]
+\caption{Tópicos MQTT ilustrativos (a confirmar no código).}
+\label{tab:topicos}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.39\linewidth}|p{0.09\linewidth}|p{0.34\linewidth}|}
+\hline
+\textbf{Tópico} & \textbf{QoS} & \textbf{Conteúdo} \\ \hline
+\texttt{estufa/\allowbreak{}zona/\allowbreak{}telemetria} & 0 & Leituras de sensores \\ \hline
+\texttt{robo/\allowbreak{}cmd/\allowbreak{}tarefa} & 1 & Prescrição estruturada (esquema validado) \\ \hline
+\texttt{robo/\allowbreak{}estado} & 1 & Estado e carimbos da tarefa \\ \hline
+\texttt{robo/\allowbreak{}snapshot} & 1 & Referência de imagem (se disponível) \\ \hline
+\texttt{robo/\allowbreak{}seguranca/\allowbreak{}parada} & 1 & Controle de parada (se disponível) \\ \hline
+\end{tabular}
+\end{table}
+
+A instrumentação proposta correlaciona eventos da anomalia, emissão e recepção de comandos, navegação, inferência, execução e disponibilização de evidência visual. Métricas, fronteiras de medição e sincronização de relógios são definidos na Seção~\ref{sec:tempos}.
+
+% =============================================================================
+
+\section{Gêmeo digital}
+\label{sec:gemeo}
+A representação digital reúne estados ambientais, indicadores de anomalia, pose e estado do manipulador, além do status das tarefas. A sincronização é orientada a eventos e periódica, com períodos registrados a partir da configuração real. A campanha reduzida não mede quantitativamente o atraso de renderização, o erro espacial ou a idade da informação; esses indicadores ficam para avaliação futura. O retorno de imagem pelo gateway é observado apenas como estágio da intervenção integrada.
+
+Pela taxonomia de Kritzinger et al. \cite{kritzinger2018,iso30173}, o gêmeo digital de um ativo físico pressupõe integração automatizada entre objeto e representação. No presente trabalho, estufa e robô são representados por simulação física, enquanto comunicação, gerenciamento de contexto, inferência e supervisão são realizados por serviços computacionais. Assim, a arquitetura reproduz mecanismos de integração bidirecional em uma prova de conceito de gêmeo digital com planta simulada, sem alegar validação de um ativo físico correspondente.
+
+% =============================================================================
+
+\section{Avaliação experimental}
+\label{sec:avaliacao}
+
+A avaliação investiga a integração dos componentes e o desempenho da intervenção em uma planta simulada. Não se pretende validar uma estufa física, medir produtividade agrícola ou demonstrar reparo de equipamentos. O protocolo reduzido foi definido após pilotos de funcionamento e uma execução parcial do plano mais extenso, por restrição de tempo computacional, antes da nova campanha. Não se combina a amostra parcial anterior com a nova amostra exploratória. Nenhum valor desta seção constitui resultado medido. A Tabela~\ref{tab:ensaios} resume o plano, detalhado nas subseções seguintes.
+
+\subsection{Ambiente, tarefa e planejamento comum}
+\label{sec:protocolo}
+
+A estufa convencional é utilizada no ensaio isolado de detecção de falhas; a estufa de frutas é utilizada nas intervenções que exigem maçã, banana ou berinjela. As duas cenas são variantes do simulador e não constituem, por si sós, uma ablação de VLA. A tarefa primária de manipulação consiste em retirar a fruta indicada pela instrução de uma bancada. A colocação da fruta no recipiente correspondente não compõe o desfecho desta campanha e permanece trabalho futuro. A colheita de frutas diretamente das plantas e o reparo de sensores não são avaliados.
+
+Em cada tentativa, a identidade da fruta-alvo e sua pose inicial são registradas antes do comando. A coleta é bem-sucedida quando a fruta correta é elevada pelo menos $0{,}05$~m em relação à sua posição inicial de repouso, permanece sustentada pela garra durante pelo menos 1~s de tempo simulado e não cai nem é substituída por outro objeto nesse intervalo. Verifica-se a retenção por estado de contato/constraint da garra ou, se indisponível, por um predicado equivalente de movimento solidário da fruta com a garra, validado em ensaios manuais antes da campanha. Esses estados são acessados exclusivamente pelo avaliador, não fornecidos como informação adicional ao VLA. O relatório registra o predicado empregado. O status informado pelo robô e o conteúdo da imagem não substituem a referência independente do simulador.
+
+Nos ensaios isolados de manipulação, a partir da pose de trabalho nominal, a posição da fruta sobre a mesa é fixa ou deslocada no plano em até $\pm 0{,}02$~m por eixo, respeitando a superfície útil, a ausência de colisão inicial e a região alcançável pelo manipulador. Os deslocamentos são sorteados por semente e registrados no plano antes da execução. A pose nominal, a escala das frutas, sua orientação e a pose do robô são congeladas em uma calibração prévia (com sementes distintas). Não se reajusta a posição para favorecer tentativas que falharam. A lista validada de poses é persistida. O tempo limite de coleta isolada é 60~s de relógio e o da cadeia integrada é 180~s a partir da injeção (mais uma janela de 10~s para entrega da imagem após conclusão). Estes valores e as metas posteriores são critérios de engenharia propostos, não limites normativos nem resultados da literatura.
+
+\begin{table*}[t]
+\caption{Matriz da campanha reduzida (26 episódios planejados). Mantêm-se os identificadores usados no programa.}
+\label{tab:ensaios}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.07\textwidth}|p{0.26\textwidth}|p{0.33\textwidth}|p{0.22\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Objetivo} & \textbf{Amostras planejadas} & \textbf{Medidas principais} \\ \hline
+E03 & Detecção de anomalias & 2 episódios por condição (normal, perda, detector desabilitado); 6 no total & Sensibilidade, falso alarme, tempo \\ \hline
+E05 & Coleta por VLA & 4 por fruta (2 nominais, 2 deslocadas); 12 no total & Sucesso, inferência, tempo \\ \hline
+E08 & Integração anomalia--ação & 6 positivos (2 por fruta) + 2 controles; 8 no total & Sucesso ponta a ponta \\ \hline
+\end{tabular}
+\end{table*}
+
+\textbf{Reprodutibilidade.} Antes da coleta, realizam-se episódios de piloto separados da amostra (até cinco por procedimento, ou mais se necessário para validar a instrumentação; registrar quantidade), para validar a instrumentação e fixar configuração, critérios, timeouts e sequência de seeds. O modelo é carregado antes dos ensaios de regime; executam-se cinco chamadas de aquecimento registradas fora da amostra, sem ocultar o tempo de carregamento. Registram-se a versão do código, hash dos arquivos de configuração, imagens de contêiner, hardware, checkpoint do modelo, câmeras e resolução, parâmetros de inferência, prompts, perfil de comunicação e passo de simulação. O simulador, Python, NumPy e geradores do modelo (quando disponíveis) recebem sementes explícitas; limitações de determinismo em GPU devem ser declaradas. Entre episódios, restaura-se o estado da planta, frutas, robô, regras, falhas e filas de tarefa; mensagens de uma execução não podem ser confundidas com as da seguinte. A ordem das condições é alternada ou randomizada com semente registrada, evitando execução simultânea de ensaios que disputem a GPU. O relógio de parede é usado para as latências; o tempo simulado é registrado à parte e pode progredir a uma taxa diferente do relógio.
+
+A campanha reduzida totaliza 26 episódios: seis de detecção, doze de coleta e oito de integração. O objetivo operacional é permitir execução em aproximadamente uma hora, sem garantia de duração, pois a inicialização da cena, as inferências e a recuperação dependem da máquina. Os tempos de observação e os critérios de sucesso não são reduzidos para caber no prazo, nem se interrompe seletivamente uma condição após observar seu desempenho. Utiliza-se uma seed de campanha distinta da anterior (22003; pilotos do perfil reduzido utilizam outra seed). O tamanho foi escolhido pela viabilidade computacional, não por poder estatístico; os resultados são exploratórios. Em particular, dois episódios por estrato não permitem demonstrar taxas próximas de 95\% com precisão. A amostra parcial do protocolo anterior e os pilotos são registrados separadamente e não entram nos denominadores desta campanha. Os seis ensaios complementares (comunicação isolada, sincronização, inspeção isolada, controle determinístico, perturbação de câmera/luz, confiabilidade de enlace) ficam fora do escopo desta avaliação e não geram conclusões.
+
+\subsection{Instrumentação temporal e critérios de avaliação}
+\label{sec:tempos}
+
+Um identificador único vincula os eventos da mesma tentativa, incluindo a regra e o sensor que a originaram. Os instantes de interesse são $t_f$ (início efetivo da falha injetada), $t_d$ (detecção da anomalia pela regra), $t_c$ (publicação da prescrição pelo componente emissor), $t_r$ (recepção da prescrição no executor), $t_n$ (chegada à pose de trabalho, se houver navegação), $t_e$ (primeiro evento de conclusão verificada da tarefa), $t_g$ (captura da imagem final) e $t_v$ (imagem disponível na interface ou serviço de inspeção definido). Não se confunde confirmação de transporte com conclusão da ação. Se não houver emissão de comando via MQTT ou captura de imagem em alguma condição, o estágio indisponível é registrado, sem imputar latência zero. O início e o fim de cada inferência, dos intervalos de navegação, execução de ações e espera também são registrados. Os tempos são calculados em unidades consistentes:
+\begin{align}
+ T_{\mathrm{det}} &= t_d-t_f, &
+ T_{\mathrm{pres}} &= t_c-t_d, \\
+ T_{\mathrm{com}} &= t_r-t_c, &
+ T_{\mathrm{resp}} &= t_e-t_c, \\
+ T_{\mathrm{sist}} &= t_e-t_f, &
+ T_{\mathrm{vis}} &= t_v-t_e .
+\end{align}
+Para episódios integrados concluídos, vale
+\begin{equation}
+ T_{\mathrm{sist}}=T_{\mathrm{det}}+T_{\mathrm{pres}}
+       +T_{\mathrm{com}}+(t_e-t_r).
+\end{equation}
+Nos ensaios sem falha ou sem navegação, os tempos referentes a esses estágios não se aplicam. $T_{\mathrm{vis}}$ refere-se somente à imagem final, solicitada após a conclusão, e inclui eventual espera para captura/transporte. Registram-se também $t_g-t_e$ e $t_v-t_g$ para distinguir captura de disponibilização.
+
+Em uma máquina única, os serviços devem usar a mesma base monotônica validada para diferenças entre processos; armazena-se adicionalmente o horário UTC para rastreio. Em máquinas distintas, usa-se uma base UTC sincronizada e registra-se a estimativa de desvio/incerteza dos relógios; se esta impedir uma medição de via única confiável, reporta-se apenas RTT como métrica distinta, sem dividi-lo por dois como aproximação automática. Tempos negativos ou relógios incompatíveis são sinalizados como falha de instrumentação. Cada chamada ao VLA registra duração, estado e número de ações retornadas. Para evitar dupla contagem, durante $[t_r,t_e)$ particiona-se a linha temporal em estados exclusivos: apenas inferência, apenas navegação/execução, inferência sobreposta a movimento, e espera/processamento restante. A soma desses tempos equivale ao intervalo do executor, enquanto a soma bruta das durações das chamadas é uma medida de custo do modelo, não necessariamente uma parcela aditiva da latência. A classificação de intervalos sobrepostos é feita pela união dos intervalos com marcadores disponíveis; quando a instrumentação não permite fazê-lo, publicam-se apenas as durações observadas, sem atribuir frações do total.
+
+\textbf{Indicadores estatísticos.} Seja $N$ o número de tentativas efetivamente executadas e elegíveis pelo protocolo e $S$ o número com sucesso verificado. Reporta-se $100S/N$ com intervalo de confiança (IC) de Wilson de 95\%. Falhas do sistema, rejeições, quedas de objetos, timeouts e ausência de resposta contam no denominador e têm códigos distintos; episódios interrompidos ou sem confirmação de coleta são reportados separadamente, com indicação da causa e análise de sua associação com falhas operacionais. A taxa primária usa episódios encerrados e avaliáveis; reportam-se também as contagens de planejados, incompletos e pendentes para não ocultar indisponibilidade do sistema. Não se reclassifica uma falha de tarefa observada como dado ausente. Para latência, reportam-se mediana, p95 (método do quantil documentado) e IQR, calculados sobre observações disponíveis, com o número de observações. O tempo até o sucesso entre tentativas concluídas será sempre acompanhado da taxa de sucesso: a latência de falhas não é substituída pelo timeout nem misturada com a de sucessos. Uma curva acumulada de conclusão bem-sucedida versus tempo usa todas as tentativas no denominador e torna visíveis as não conclusões. Estimam-se ICs de 95\% para medianas e diferenças por \textit{bootstrap} de 2000 reamostragens (seed fixa; por episódio ou bloco, nunca por frame). O p95 de amostras pequenas é descritivo e não evidencia garantias de cauda. Não se realizam testes de superioridade ou comparação pareada entre controladores. A análise de diferenças entre condições é descritiva; intervalos amplos ou degeneração por amostras mínimas devem ser explicitados.
+
+\subsection{E03 -- Injeção e detecção de anomalias}
+Escolhe-se uma regra configurável de perda de comunicação de um sensor DHT, validada previamente por inspeção do esquema real; DHT é o sensor simulado de temperatura e umidade. Se a implementação oferecer outra regra de perda de pacotes, usa-se seu equivalente documentado; não se substitui silenciosamente o mecanismo. Realizam-se dois episódios em cada condição, seis no total: A, regra habilitada e sem falha; B, regra habilitada e perda total de mensagens do sensor selecionado; C, mesma perda com o detector de ausência desabilitado por configuração experimental. O detector é distinto das regras de controle de atuadores. Desativam-se os fluxos de ação robótica neste ensaio; o detector permanece habilitado em A e B. Após estabilização normal (pelo menos 30~s ou cinco períodos nominais, o que for maior), inicia-se a perda em B e C; em A, registra-se instante de controle equivalente. Mantém-se a condição por $W=\max(30\,\mathrm{s}, 2H+2P)$, em que $H$ é o tempo de ausência configurado na regra e $P$ o período nominal do sensor. Ao final, restaura-se a comunicação e observa-se a recuperação pelo mesmo período. O valor de $H$ permanece fixo. Registram-se mensagens geradas, entregues e descartadas, sensor, regra, estado de habilitação, $t_f$, $t_d$, notificações e retorno ao estado normal. O conjunto de referência da injeção é independente da regra. Um verdadeiro positivo é o primeiro alerta pertinente durante a janela B; um falso negativo é sua ausência em B; um falso positivo é alerta pertinente em A. Alertas em C são violações da desabilitação, não verdadeiros positivos nem negativos do classificador habilitado. Calculam-se sensibilidade $TP/(TP+FN)$, taxa de falso alarme $FP/(FP+TN)$, precisão $TP/(TP+FP)$ e $F_1=2TP/(2TP+FP+FN)$ quando os respectivos denominadores forem positivos; as contagens e os denominadores são sempre apresentados. Para evitar confusão com a espera necessária à regra, reporta-se $T_{\mathrm{det}}$ e a diferença para $H$ (com a fase da última mensagem registrada).
+
+\textit{Visualização e leitura:} matriz de confusão (A/B), barras de sensibilidade, falso alarme e alertas indevidos em C, boxplot de $T_{\mathrm{det}}$ (s) e gráfico temporal de um exemplo com perda, sinal da regra e recuperação. A meta proposta é sensibilidade de pelo menos 95\%, falso alarme de até 5\% e nenhum disparo em C. Com apenas dois episódios por condição, uma única ocorrência altera a proporção em 50 pontos percentuais; zero ocorrências não comprova ausência de falhas. Os limiares são metas de engenharia, não garantias estatísticas. O ensaio verifica uma regra específica e não a identificação causal de falhas em todos os equipamentos.
+
+\subsection{E05 -- Manipulação de frutas por VLA}
+Na estufa de frutas, o robô inicia na pose de trabalho calibrada junto à bancada, sem depender da navegação. Para maçã, banana e berinjela, executam-se dois episódios na posição nominal e dois com deslocamento, quatro por fruta e doze no total. Congela-se checkpoint, resolução, câmera(s), escala, limite de ações e política de controle. As instruções de coleta são \texttt{Pick up the apple from the table}, \texttt{Pick up the banana from the table} e \texttt{Pick up the eggplant from the table}. Não se fornece a pose verdadeira do objeto ao modelo. Cada episódio inclui as medições do critério independente da Seção~\ref{sec:protocolo}, a latência da resposta, duração de cada inferência, número de chamadas, ações e tentativas de contato, tempo de execução, colisões não previstas (distintas do contato esperado com mesa/objeto) quando observáveis, objeto incorreto, quedas e timeout. O desfecho primário é a coleta; a deposição não faz parte desta campanha. As duas condições permitem uma comparação descritiva de posicionamento, não de controladores.
+
+\textit{Visualização e leitura:} barras de sucesso com IC de Wilson por fruta e posição; curvas acumuladas de conclusão bem-sucedida versus tempo (s); boxplots da duração de inferência por chamada agregada por episódio e do tempo de tarefa; barras da composição temporal por estágio quando esta for identificável e tabela de causas de falha. Adota-se 80\% de sucesso de coleta dentro de 60~s como meta de engenharia agregada, reportando também cada estrato. Dadas apenas duas repetições por estrato, as diferenças por fruta e posição são descritivas e não sustentam superioridade, equivalência ou robustez generalizada. O resultado quantifica a capacidade do checkpoint no ambiente proposto, não qualidade de colheita física nem generalização a outras culturas \cite{khanal2025vla,zhao2026harvestflex}.
+
+\subsection{E08 -- Cadeia integrada de anomalia a intervenção}
+Associa-se previamente uma regra de perda de comunicação a uma bancada e a uma fruta-alvo, de modo que seu acionamento solicite a tarefa representativa de intervenção. Selecionam-se três associações (uma por fruta), com dois episódios por associação, seis episódios positivos no total. O sensor é normal durante a estabilização de E03; configura-se o detector de perda, o modo automático de coleta e a associação zona--objeto, confirmando que a tarefa não foi iniciada por operador. Em $t_f$, injeta-se perda e mantém-se a condição até a conclusão ou timeout. O robô parte da pose de base definida, deve receber a prescrição correta, navegar até a bancada e executar a coleta. Registram-se eventos correlacionados da falha, regra, comando, recebimento, navegação, inferências, ações, resultado verificado e imagem final. A restauração do sensor e a limpeza de regras/filas ocorrem antes do próximo episódio. Se a associação entre anomalia e fruta exigir configuração, ela deve ser implementada explicitamente e documentada; o experimento não implica que recolher uma fruta repare a perda de comunicação.
+
+Avalia-se como desfecho primário o sucesso integrado: detecção pertinente, exatamente uma tarefa associada e iniciada automaticamente, chegada ao ponto de trabalho, coleta correta dentro de 180~s e imagem final decodificável disponível no gateway em até 10~s após conclusão. Reportam-se ainda sucesso de ação sem imagem, taxa de cada estágio (denominador inicial e condicional ao estágio anterior), $T_{\mathrm{sist}}$, $T_{\mathrm{resp}}$, $T_{\mathrm{det}}$, $T_{\mathrm{pres}}$, $T_{\mathrm{com}}$, tempo no executor e $T_{\mathrm{vis}}$ separadamente. Ensaios E03 (sem falha e regra desabilitada) fornecem controles da lógica de disparo; para verificar o fluxo completo desses controles, realiza-se ainda um episódio sem falha e um com detector desabilitado, mantendo a automação habilitada, aguardando a janela E03 e verificando que nenhuma tarefa é iniciada. Esses dois controles não integram o denominador dos seis ensaios positivos.
+
+\textit{Visualização e leitura:} funil de conclusão com contagens por etapa, gráfico temporal de eventos de um episódio, boxplots de $T_{\mathrm{sist}}$ e $T_{\mathrm{resp}}$ (s), barras empilhadas de intervalos exclusivos (não soma de medianas marginais) e curva acumulada de conclusão bem-sucedida versus tempo. A meta proposta é sucesso integrado de pelo menos 80\% e ausência de tarefa indevida nos dois controles, sempre com contagens absolutas e IC; não se infere taxa operacional de segurança a partir dessa amostra. A análise identifica gargalos e distingue ausência de disparo de falha de percepção, navegação, manipulação ou retorno visual. Não se pode atribuir a latência total apenas à rede ou apenas ao VLA.
+
+\subsection{Dados, apresentação dos resultados e ameaças à validade}
+\label{sec:formato_dados}
+
+Os registros brutos são preservados por experimento e execução, no formato especificado no Apêndice. Os gráficos e tabelas finais serão derivados por scripts reprodutíveis e identificados pela mesma configuração e versão da coleta. Após cada episódio encerrado, o programa gera um relatório parcial em HTML e CSV, com contagens de planejados, coletados, incompletos e pendentes por ensaio. Episódios em andamento não são considerados observações; os arquivos de avaliação final são recalculados a partir dos registros brutos encerrados. A visualização parcial é acompanhamento operacional, não critério para alterar a amostra ou encerrar condições favoráveis. A Tabela~\ref{tab:resultados} define as colunas dos resultados primários; os valores não são antecipados e as linhas serão expandidas para as condições específicas quando houver dados.
+
+\begin{table}[H]
+\caption{Modelo de apresentação da avaliação (sem resultados medidos).}
+\label{tab:resultados}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.20\linewidth}|p{0.15\linewidth}|p{0.27\linewidth}|p{0.23\linewidth}|}
+\hline
+\textbf{Ensaio} & \textbf{n} & \textbf{Latência med./p95} & \textbf{Sucesso/erro} \\ \hline
+E03 & \preencher{--} & \preencher{--} & \preencher{--} \\ \hline
+E05 & \preencher{--} & \preencher{--} & \preencher{--} \\ \hline
+E08 & \preencher{--} & \preencher{--} & \preencher{--} \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Ameaças à validade.} A planta simulada não reproduz integralmente a física de frutas, desgaste, irregularidades, iluminação real e comunicação em estufas comerciais; a transferência sim-para-real não é avaliada \cite{gao2026simtoreal}. A topologia local e a carga da GPU podem afetar latências e não permitem generalização a outras redes/hardwares. A amostra pequena, especialmente duas observações por estrato de E03/E05 e duas por fruta de E08, produz grande incerteza; o p95 é descritivo e não caracteriza garantias de cauda. Não se avaliam comparações entre controladores, generalização de robustez visual, sincronização gráfica nem segurança de enlace. Reiniciar a cena não garante identidade estocástica do VLA. O critério de sucesso instrumental pode apresentar erro de classificação, razão pela qual será calibrado com inspeção de eventos e registros visuais no piloto. As variações estudadas não esgotam nem os objetos nem as condições de percepção. A deposição não é avaliada. Disponibilização de evidência visual não equivale à validação automática do resultado por imagem. Os resultados da literatura são contextualizações, não baselines diretos, em razão das diferenças de tarefa, plataforma e fronteira de medição \cite{ge2027harvesting,zhao2026harvestflex,cuaran2026visual}.
+
+% =============================================================================
+
+\section{Segurança e confiabilidade}
+\label{sec:seguranca}
+A Tabela~\ref{tab:stride} aplica o modelo STRIDE aos ativos principais (comandos MQTT, estado e telemetria, \textit{snapshots}, \textit{broker}, manipulador). A coluna ``Estado'' deve informar se a defesa foi implementada e testada.
+
+\begin{table}[H]
+\caption{Ameaças STRIDE e defesas.}
+\label{tab:stride}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|p{0.17\linewidth}|p{0.27\linewidth}|p{0.27\linewidth}|p{0.15\linewidth}|}
+\hline
+\textbf{Ameaça} & \textbf{Exemplo} & \textbf{Defesa} & \textbf{Estado} \\ \hline
+Spoofing & Comando ou anomalia forjados & Autenticação e ACL por tópico & \preencher{.} \\ \hline
+Tampering & Alteração de estado ou prescrição & TLS; validação de esquema & \preencher{.} \\ \hline
+Repudiation & Negação de uma ordem emitida & Registro rastreável (não garante não repúdio) & \preencher{.} \\ \hline
+Information disclosure & Vazamento de \textit{snapshots} & TLS; ACL de leitura & \preencher{.} \\ \hline
+Denial of service & Saturação do \textit{broker} & Limite de taxa & \preencher{.} \\ \hline
+Elevation of privilege & Cliente publicando em tópico de comando & ACL e papéis mínimos & \preencher{.} \\ \hline
+\end{tabular}
+\end{table}
+
+Há ameaças associadas a instruções de linguagem e entradas visuais perturbadas. Lista de tarefas permitidas, validação de esquema, limites de movimento e inibição independente são possíveis mecanismos de mitigação \cite{gao2026simtoreal,yang2026vlaagricultural}. Sua existência e cobertura dependem do código e da configuração efetivos, não sendo pressupostas neste trabalho.
+
+O broker MQTT, o broker de contexto e o enlace são possíveis pontos de falha. O comportamento diante de perda controlada de enlace do executor e duplicidade de comandos não é avaliado na campanha reduzida; a perda de pacotes do sensor não equivale à perda de enlace de controle. A proteção desejada não equivale a comprovação de segurança funcional de um robô físico.
+
+% =============================================================================
+
+\section{Conclusão}
+\label{sec:conclusao}
+O trabalho apresenta uma arquitetura para integrar monitoramento, gerenciamento de contexto, comunicação MQTT, representação digital e manipulação VLA em uma planta simulada. A avaliação proposta concentra-se na detecção de anomalias, na coleta isolada por VLA e na intervenção integrada, distinguindo desempenho da integração e da política de manipulação.
+
+\preencher{Após a coleta, sintetizar os resultados reais por objetivo, incluindo taxas de sucesso, intervalos, latências e contagens por condição. Indicar limitações observadas, ensaios não realizados e se os critérios de engenharia foram atingidos. Não atribuir maturidade TRL sem evidência adequada.}
+
+A ausência de validação física restringe a generalização para estufas comerciais. Trabalhos futuros poderão estudar transferência para uma planta real, verificação visual automatizada e coordenação de múltiplas intervenções.
+
+% =============================================================================
+
+\section{Referências}
+\label{sec:referencias}
+\printbibliography[heading=none]
+
+\section*{Apêndice: reprodutibilidade}
+\label{sec:apendice_dados}
+
+Repositório e versão: \preencher{URL, commit e comandos reais após instrumentação}. Os formatos a seguir descrevem o contrato de coleta do programa instrumentado. A existência de um arquivo não constitui evidência de sucesso da tarefa. Cada campanha contém manifesto de configuração e cada experimento recebe um diretório próprio. Uma execução contém logs estruturados e, quando aplicável, imagens. Valores desconhecidos/não aplicáveis são nulos, não zero. Tempos registrados em nanossegundos (relógio monotônico/UTC) e segundos (tempo simulado); unidades das métricas derivadas são documentadas.
+
+\begin{itemize}
+ \item \texttt{manifest.json}: ID da campanha, commit, versão de serviços, hardware, modelo/checkpoint, hash de configuração, cena, parâmetros de câmera, escala dos objetos, seeds, ordem das condições, critérios, timeouts e base dos relógios.
+ \item \texttt{trials.csv}: experimento, ID único da tentativa, par/seed, condição, fruta, pose inicial, estado final, sucesso de cada etapa (detecção, despacho, chegada, coleta, imagem), motivo de falha, inclusão na análise e motivo de exclusão.
+ \item \texttt{events.jsonl}: ID da tentativa e tarefa, evento, serviço emissor, timestamp monotônico, UTC, timestamp simulado (quando disponível), identificador de mensagem/regra, detalhes. Inclui início/fim de cada chamada VLA e intervalos de movimento, para decomposição temporal; mensagem sem associação inequívoca é marcada.
+ \item \texttt{snapshots.csv} e diretório \texttt{images/}: ID da tentativa/imagem, zona, captura, recepção/disponibilização, tamanho e dimensões, caminho relativo, hash SHA-256 e avaliação humana; imagens ausentes são registradas.
+ \item \texttt{metrics.csv}: indicadores derivados por tentativa, e agregados em arquivo separado (número de casos, denominador, mediana, p95, dispersão, IC, unidade e código de condição). Scripts devem ler os dados brutos sem modificá-los e gerar figuras e tabelas com versão e parâmetros documentados.
+\end{itemize}
+
+Hierarquia: \texttt{results/\allowbreak{}experiments/\allowbreak{}campanha/\allowbreak{}E08/\allowbreak{}trial-ID/}. O comando \texttt{bash tasks.sh research campanha-reduzida --execute} inicia a campanha reduzida; o relatório \texttt{partial/index.html} é atualizado após cada episódio, e os gráficos de publicação são produzidos em \texttt{analysis/} ao final de cada tipo de ensaio. O comando \texttt{research-report} permite reconstruir o relatório sem executar novamente a simulação. Antes da coleta principal, o piloto verifica IDs únicos, cardinalidade de eventos, unidades, consistência temporal, associação de imagens e restauração da planta. Dados de piloto não entram nas estimativas finais.
+
+\section*{Agradecimentos}
+Ao laboratório e à infraestrutura disponibilizados para o desenvolvimento do projeto na disciplina PEL 220.
+
+\end{document}

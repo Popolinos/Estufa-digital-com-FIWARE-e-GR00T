@@ -1,0 +1,1895 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Greenhouse MQTT contract v1",
+  "description": "Validate each payload against its topic-specific $defs entry; legacy messages stay unchanged. Cross-field time, identity, equal joint array lengths and quaternion normalization are runtime checks.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/sample"
+    },
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/ack"
+    },
+    {
+      "$ref": "#/$defs/mission"
+    },
+    {
+      "$ref": "#/$defs/robot_state"
+    },
+    {
+      "$ref": "#/$defs/scene_state"
+    },
+    {
+      "$ref": "#/$defs/policy_state"
+    },
+    {
+      "$ref": "#/$defs/alert"
+    },
+    {
+      "$ref": "#/$defs/availability"
+    },
+    {
+      "$ref": "#/$defs/lease"
+    },
+    {
+      "$ref": "#/$defs/legacy_actuator"
+    },
+    {
+      "$ref": "#/$defs/legacy_air"
+    },
+    {
+      "$ref": "#/$defs/legacy_gateway"
+    },
+    {
+      "$ref": "#/$defs/legacy_light"
+    },
+    {
+      "$ref": "#/$defs/legacy_soil"
+    },
+    {
+      "$ref": "#/$defs/legacy_weather"
+    },
+    {
+      "$ref": "#/$defs/legacy_cmd"
+    },
+    {
+      "$ref": "#/$defs/legacy_cmdexe"
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "table",
+        "row"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "table": {
+                "const": 7
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "row": {
+                "maximum": 3
+              }
+            }
+          }
+        }
+      ]
+    },
+    "transform": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "quaternion_wxyz": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "id",
+        "position",
+        "quaternion_wxyz"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_air": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "t",
+        "h"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_light": {
+      "type": "object",
+      "properties": {
+        "l": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "l"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_soil": {
+      "type": "object",
+      "properties": {
+        "m": {
+          "type": "number"
+        },
+        "a": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        }
+      },
+      "required": [
+        "m",
+        "a"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_weather": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "r": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "t",
+        "h",
+        "r"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_gateway": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "hr": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 24
+        },
+        "d": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "x": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "c",
+        "hr",
+        "d",
+        "x"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_actuator": {
+      "type": "object",
+      "properties": {
+        "s": {
+          "enum": [
+            "ON",
+            "OFF"
+          ]
+        }
+      },
+      "required": [
+        "s"
+      ],
+      "additionalProperties": false
+    },
+    "legacy_cmd": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": ""
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "off": {
+              "const": ""
+            }
+          },
+          "required": [
+            "off"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "legacy_cmdexe": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "off": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "off"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "device_id": {
+      "enum": [
+        "dht001",
+        "ldr001",
+        "met001",
+        "gw001",
+        "solo001",
+        "solo002",
+        "solo003",
+        "vent001",
+        "tela001",
+        "valv001",
+        "valv002",
+        "valv003",
+        "solo004",
+        "valv004",
+        "solo005",
+        "valv005",
+        "solo006",
+        "valv006"
+      ]
+    },
+    "actuator_id": {
+      "enum": [
+        "vent001",
+        "tela001",
+        "valv001",
+        "valv002",
+        "valv003",
+        "valv004",
+        "valv005",
+        "valv006"
+      ]
+    },
+    "sample": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "device_id": {
+          "$ref": "#/$defs/device_id"
+        },
+        "env_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clock_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "values": {
+          "type": "object"
+        },
+        "sample_seq": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "device_id",
+        "env_time_s",
+        "clock_epoch",
+        "values",
+        "sample_seq"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "dht001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_air"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "ldr001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_light"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "met001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_weather"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "gw001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_gateway"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo002"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo003"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "vent001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "tela001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv001"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv002"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv003"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo004"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv004"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo005"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv005"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "solo006"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_soil"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device_id": {
+                "const": "valv006"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/legacy_actuator"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "op": {
+          "enum": [
+            "goto",
+            "home",
+            "pick",
+            "vla",
+            "inspect",
+            "pause",
+            "resume",
+            "abort",
+            "arm_initial",
+            "arm_transport",
+            "gripper",
+            "actuate",
+            "fault",
+            "configure",
+            "ack_alert"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "command_id",
+        "expires_at",
+        "op",
+        "params"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "goto"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "$ref": "#/$defs/target"
+                  }
+                },
+                "required": [
+                  "target"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "home"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "pick"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "$ref": "#/$defs/target",
+                    "allOf": [
+                      {
+                        "properties": {
+                          "table": {
+                            "maximum": 6
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "instruction": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "target",
+                  "instruction"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "vla"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "instruction": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "success_mode": {
+                    "enum": [
+                      "auto",
+                      "pick",
+                      "release",
+                      "manual"
+                    ]
+                  }
+                },
+                "required": [
+                  "instruction",
+                  "success_mode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "inspect"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "alert_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/target",
+                    "allOf": [
+                      {
+                        "properties": {
+                          "table": {
+                            "maximum": 6
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "alert_id",
+                  "target"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "pause"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "mission_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "mission_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "resume"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "mission_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "mission_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "abort"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "mission_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "mission_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "arm_initial"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "arm_transport"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "gripper"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "close": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "close"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "actuate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "$ref": "#/$defs/actuator_id"
+                  },
+                  "action": {
+                    "enum": [
+                      "on",
+                      "off"
+                    ]
+                  }
+                },
+                "required": [
+                  "device_id",
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "fault"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "$ref": "#/$defs/device_id"
+                  },
+                  "kind": {
+                    "enum": [
+                      "none",
+                      "stuck_actuator",
+                      "frozen_sensor",
+                      "noisy_sensor",
+                      "packet_loss"
+                    ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "duration_s": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "device_id",
+                  "kind",
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "configure"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "time_scale": {
+                    "enum": [
+                      1,
+                      10,
+                      60,
+                      300
+                    ]
+                  },
+                  "climate": {
+                    "enum": [
+                      "auto",
+                      "sol",
+                      "nublado"
+                    ]
+                  },
+                  "mission_mode": {
+                    "enum": [
+                      "manual",
+                      "autonomous"
+                    ]
+                  },
+                  "hour": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 24
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "ack_alert"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "alert_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "alert_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ack": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mission_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "started",
+            "paused",
+            "resumed",
+            "succeeded",
+            "failed",
+            "aborted",
+            "timed_out"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "command_id",
+        "mission_id",
+        "status",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "mission": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mission_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "command_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "idle",
+            "running",
+            "paused",
+            "aborted",
+            "done"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "idle",
+            "queued",
+            "navigating",
+            "manipulating",
+            "inspecting",
+            "transporting",
+            "holding",
+            "finished"
+          ]
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "success",
+                "failure",
+                "aborted",
+                "timeout",
+                "unverified"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "enum": [
+            "manual",
+            "autonomous"
+          ]
+        },
+        "evidence_file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "mission_id",
+        "command_id",
+        "state",
+        "phase",
+        "target",
+        "outcome",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "robot_state": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "world": {
+          "enum": [
+            "reference",
+            "greenhouse",
+            "greenhouse-friendly",
+            "greenhouse-fruit"
+          ]
+        },
+        "pose": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "base_velocity": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "joint_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "uniqueItems": true
+        },
+        "joints": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "carried_object": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "carry_locked": {
+          "type": "boolean"
+        },
+        "physics_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "world",
+        "pose",
+        "base_velocity",
+        "joint_names",
+        "joints",
+        "target",
+        "carried_object",
+        "carry_locked",
+        "physics_time_s",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "scene_state": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "world": {
+          "enum": [
+            "reference",
+            "greenhouse",
+            "greenhouse-friendly",
+            "greenhouse-fruit"
+          ]
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/transform"
+          }
+        },
+        "physics_time_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "world",
+        "transforms",
+        "physics_time_s"
+      ],
+      "additionalProperties": false
+    },
+    "policy_state": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mission_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inference_ms": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_ms": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_action": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action.x": {
+                  "type": "number"
+                },
+                "action.y": {
+                  "type": "number"
+                },
+                "action.z": {
+                  "type": "number"
+                },
+                "action.roll": {
+                  "type": "number"
+                },
+                "action.pitch": {
+                  "type": "number"
+                },
+                "action.yaw": {
+                  "type": "number"
+                },
+                "action.gripper": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "action.x",
+                "action.y",
+                "action.z",
+                "action.roll",
+                "action.pitch",
+                "action.yaw",
+                "action.gripper"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grasped": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "lift_m": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action_budget": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "mission_id",
+        "calls",
+        "actions",
+        "inference_ms",
+        "execution_ms",
+        "success",
+        "end_reason",
+        "last_action"
+      ],
+      "additionalProperties": false
+    },
+    "alert": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "alert_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "entity_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "zone_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "status": {
+          "enum": [
+            "open",
+            "acknowledged",
+            "resolved"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ]
+        },
+        "env_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clock_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "evidence": {
+          "type": "object"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "alert_id",
+        "rule_id",
+        "entity_id",
+        "zone_id",
+        "status",
+        "severity",
+        "env_time_s",
+        "clock_epoch",
+        "message",
+        "evidence",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "availability": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "online",
+        "module",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "lease": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "v",
+        "run_id",
+        "seq",
+        "ts",
+        "operator_id",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

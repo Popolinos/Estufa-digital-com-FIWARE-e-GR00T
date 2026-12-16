@@ -1,0 +1,16 @@
+.env
+.git
+**/__pycache__
+.pytest_cache
+results
+source
+simulation/baseline/original
+simulation/baseline/tests
+.env.*
+.local
+dados
+artigo
+docs/figuras
+docs/proposta.pdf
+**/.godot
+**/.venv

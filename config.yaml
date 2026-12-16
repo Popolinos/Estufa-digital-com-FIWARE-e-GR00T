@@ -1,0 +1,343 @@
+version: 1
+deployment:
+  config_reload: restart_service
+  host_ports_source: .env
+  worlds:
+  - reference
+  - greenhouse
+  - greenhouse-friendly
+  - greenhouse-fruit
+  default_world: greenhouse-fruit
+mqtt:
+  host: mosquitto
+  port: 1883
+  topic_contract: /app/contracts/topics.yaml
+  legacy_api_key: pel220
+  keepalive_s: 30
+  telemetry_qos: 0
+  command_qos: 1
+  max_payload_bytes: 65536
+  queue_events: 128
+  latest_snapshot_only: true
+  prefix: pel220/v1
+  heartbeat_s: 2
+fiware:
+  orion: http://orion:1026
+  iot_agent: http://iot-agent-json:4041
+  cygnus: http://cygnus:5050/notify
+  history: http://historico:8090
+  service: fei
+  servicepath: /pel220
+  resource: /iot/json
+  greenhouse_id: urn:ngsi-ld:Greenhouse:001
+  provision_timeout_s: 180
+  example_rules: true
+  robot_context_hz: 1
+  request_timeout_s: 3
+environment:
+  tick_s: 0.25
+  publish_interval_s: 5
+  time_scale: 60
+  initial_hour: 9
+  area_m2: 20
+  volume_m3: 50
+  max_integrator_step_sim_s: 10
+  zones:
+  - id: A
+    table: 1
+    soil_sensor: solo001
+    irrigation_valve: valv001
+    crop: alface
+    inspection_row: 1
+  - id: B
+    table: 2
+    soil_sensor: solo002
+    irrigation_valve: valv002
+    crop: tomate
+    inspection_row: 1
+  - id: C
+    table: 3
+    soil_sensor: solo003
+    irrigation_valve: valv003
+    crop: manjericão
+    inspection_row: 1
+  - id: D
+    table: 4
+    soil_sensor: solo004
+    irrigation_valve: valv004
+    crop: alface
+    inspection_row: 1
+  - id: E
+    table: 5
+    soil_sensor: solo005
+    irrigation_valve: valv005
+    crop: tomate
+    inspection_row: 1
+  - id: F
+    table: 6
+    soil_sensor: solo006
+    irrigation_valve: valv006
+    crop: manjericão
+    inspection_row: 1
+  seed: 42
+  crop_parameters:
+    alface:
+      coefficient: 1.0
+      initial_soil: 0.29
+    tomate:
+      coefficient: 1.25
+      initial_soil: 0.25
+    manjericão:
+      coefficient: 0.85
+      initial_soil: 0.32
+  plant_parameters:
+    capacidade: 1000000.0
+    ua: 400.0
+    q_inf: 0.02
+    q_vent: 0.6
+    tau: 0.7
+    f_abs: 0.9
+    sombra: 0.6
+    k_e: 0.0002
+    e_base: 0.02
+    k_cond: 0.016666666666666666
+    zr: 0.1
+    irrigacao: 12.0
+    k_dren: 2.0
+    theta_sat: 0.45
+    theta_cc: 0.35
+    theta_pmp: 0.1
+    p_estresse: 0.5
+groot:
+  cameras:
+    mode: single # single | diagnostic | dual (requires matching checkpoint/server)
+    head_pitch_down_deg: # experimental, relative to original optical pose
+      greenhouse: 0.0
+      greenhouse-friendly: 0.0
+      greenhouse-fruit: 0.0
+    wrist_key: wrist_image
+    width: 320
+    height: 256
+    fovy_deg: 65
+    eye_tcp_m: [-0.12, 0.0, 0.07]
+    look_at_tcp_m: [0.06, 0.0, 0.0]
+  server:
+    host: groot
+    port: 5555
+    timeout_ms: 30000
+    token_env: GROOT_API_TOKEN
+  checkpoint: nvidia/GR00T-N1.7-SimplerEnv-Fractal
+  embodiment_tag: SIMPLER_ENV_GOOGLE
+  inference:
+    n_action_steps: 2
+    max_actions: 240
+    pick_n_action_steps: 1
+    pick_extra_actions: 120
+    confirmation_steps: 6
+robot:
+  reference_task: google_robot_pick_coke_can
+  seed: 42
+  navigation:
+    drive_model: differential
+    work_forward_offset_m:
+      greenhouse: 0.22
+      greenhouse-friendly: 0.12
+      greenhouse-fruit: 0.22
+    reverse_retreat: true
+    aisle_y: 0.0
+    speed_m_s: 0.35
+    yaw_speed_rad_s: 0.8
+    tick_s: 0.05
+    root_z: 0.06205
+    yaw_offset_rad: 0.0
+    stop_on_contact: true
+  scene:
+    cylinder_radius: 0.025
+    cylinder_half_height: 0.045
+    friendly_cylinder_half_height: 0.065
+    cylinder_density: 250
+    fruit_density: 650
+    fruit_scale:
+      apple: 1.2
+      banana: 1.2
+      eggplant: 1.2
+    lift_threshold_m: 0.025
+    grasp_steps: 3
+    overview_width: 768
+    overview_height: 432
+    friendly_table_height: 0.8
+    friendly_table_half_depth: 0.48
+  performance:
+    overview_interval_s: 0.5
+    camera_interval_s: 0.25
+    jpeg_quality: 75
+    navigation_frame_interval_s: 0.5
+  manual:
+    gripper_open_action: 1.0
+    gripper_close_action: 0.0
+    gripper_steps: 15
+    arm_return_speed_rad_s: 0.7
+    arm_return_tolerance_rad: 0.1
+    transport_tcp_z_base_m: 1.12
+    transport_speed_rad_s: 0.35
+    carry_assist: true
+  control_hz_fallback: 3
+missions:
+  mode: manual
+  auto_inspection: false
+  auto_pick: false
+  default_instruction: Pick up the orange cylinder
+  pick_only: true
+  transport_pose_after_pick: true
+  open_empty_gripper_before_pick: true
+  admission_ttl_s: 5
+  operator_lease_s: 5
+  mission_timeout_s: 600
+  stop_on_disconnect: true
+  queue_capacity: 1
+  dedup_capacity: 4096
+rules:
+  fan_window_sim_s: 480
+  valve_window_sim_s: 1200
+  temp_sigma_c: 0.4
+  rh_sigma_pct: 3
+  soil_sigma: 0.004
+  hypothesis_separation_sigma: 4
+  min_effect: 0.45
+  fan_confirmations: 2
+  valve_confirmations: 2
+  shade_confirmations: 3
+  shade_min_radiation_w_m2: 150
+  temp_residual_limit_c: 4
+  frozen_repeat_count: 10
+  stale_real_s: 20
+  noise_confirmations: 3
+  packet_loss_real_s: 20
+  expected_physics:
+    capacidade: 1300000.0
+    ua: 480.0
+    q_inf: 0.03
+    q_vent: 0.48
+    tau: 0.7
+    f_abs: 0.9
+    sombra: 0.6
+    k_e: 0.00016
+    e_base: 0.02
+    k_cond: 0.016666666666666666
+    zr: 0.1
+    irrigacao: 12.0
+    k_dren: 2.0
+    theta_sat: 0.45
+    theta_cc: 0.35
+    theta_pmp: 0.1
+    p_estresse: 0.5
+  expected_integrator_step_s: 20
+  max_sample_gap_sim_s: 900
+  sample_interval_max_sim_s: 300
+  noise_delta:
+    temperature: 5.0
+    soil: 0.08
+    lux: 20000
+  automatic_by_rule:
+    effect: pick
+  global_inspection_target:
+    table: 1
+    row: 1
+  definition_refresh_s: 10
+  manual_override_s: 60
+  command_retry_s: 15
+  max_isolated_rejections: 2
+  correction_air: 0.5
+  correction_soil: 0.3
+  loss_window_samples: 12
+  loss_min_samples: 4
+  loss_fraction: 0.3
+  automatic_control: true
+faults:
+  kinds:
+  - stuck_actuator
+  - frozen_sensor
+  - noisy_sensor
+  - packet_loss
+  packet_loss_probability: 0.5
+  default_duration_s: 0
+  noise_amplitude:
+    temperature: 8.0
+    adc: 450
+    lux: 20000
+visualization:
+  profile: conservative
+  renderer: gl_compatibility
+  camera_preview_hz: 2
+  scene_state_hz: 20
+  robot_state_hz: 10
+  policy_state_hz: 2
+  profiles:
+    conservative:
+      width: 1280
+      height: 720
+      fps: 30
+      shadows: false
+      msaa: 0
+      preview_hz: 0
+    balanced:
+      width: 1920
+      height: 1080
+      fps: 60
+      shadows: false
+      msaa: 2
+      preview_hz: 2
+    quality:
+      width: 1920
+      height: 1080
+      fps: 60
+      shadows: true
+      msaa: 4
+      preview_hz: 4
+  vla_camera:
+    width: 320
+    height: 256
+    preserve_original: true
+  web_diagnostics: false
+  preview_capture_hz: 4
+  preview_jpeg_quality: 75
+  ui_sample_stale_s: 20
+  ui_scene_retry_s: 2
+  history_minutes: 60
+targets:
+  vla_control_sim_hz: 3
+  physics_frequency: original
+  command_ack_p95_ms: 100
+  command_start_idle_p95_ms: 250
+  inference_p95_ms: 1000
+  robot_payload_bytes: 2048
+  scene_payload_bytes: 8192
+  minimum_fps: 30
+  preferred_fps: 60
+gpu:
+  vram_budget_gib:
+    groot: 8
+    maniskill: 1.5
+    godot: 1
+    desktop: 1
+    reserve: 2.5
+  precision: checkpoint_default
+  quantization: disabled
+  preserve_vla_camera: true
+gateway:
+  host: gateway
+  port: 8765
+  operator_id: godot
+  max_client_queue: 32
+  connect_timeout_s: 30
+  reconnect_s: 2
+  robot_stale_s: 8
+  flush_interval_s: 0.05
+  send_timeout_s: 3
+  max_active_alerts: 128
+  max_scene_bytes: 67108864
+history:
+  retention_days: null
+diagnostics:
+  check_window_s: 20
+  benchmark_window_s: 60

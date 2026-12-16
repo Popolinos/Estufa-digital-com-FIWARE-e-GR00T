@@ -1,0 +1,22 @@
+# Local credentials and model/cache/install artifacts
+.env
+.env.*
+!.env.example
+.local/
+**/token
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.godot/
+results/
+*.before-calibration
+*.before-fruit
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.log
+*.out
+*.run.xml
+*.synctex.gz

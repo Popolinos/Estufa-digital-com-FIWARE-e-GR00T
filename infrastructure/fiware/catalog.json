@@ -1,0 +1,975 @@
+{
+  "greenhouse": {
+    "id": "urn:ngsi-ld:Greenhouse:001",
+    "type": "Greenhouse",
+    "name": {
+      "type": "Text",
+      "value": "Estufa FEI"
+    },
+    "area": {
+      "type": "Number",
+      "value": 20
+    },
+    "beds": {
+      "type": "StructuredValue",
+      "value": [
+        {
+          "bed": "A",
+          "crop": "alface"
+        },
+        {
+          "bed": "B",
+          "crop": "tomate"
+        },
+        {
+          "bed": "C",
+          "crop": "manjericão"
+        },
+        {
+          "bed": "D",
+          "crop": "alface"
+        },
+        {
+          "bed": "E",
+          "crop": "tomate"
+        },
+        {
+          "bed": "F",
+          "crop": "manjericão"
+        }
+      ]
+    },
+    "location": {
+      "type": "geo:json",
+      "value": {
+        "type": "Point",
+        "coordinates": [
+          -46.5793,
+          -23.7245
+        ]
+      }
+    }
+  },
+  "devices": [
+    {
+      "device_id": "dht001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:AirSensor:001",
+      "entity_type": "AirSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "t",
+          "name": "temperature",
+          "type": "Number"
+        },
+        {
+          "object_id": "h",
+          "name": "humidity",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "DHT22"
+        }
+      ]
+    },
+    {
+      "device_id": "ldr001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:LightSensor:001",
+      "entity_type": "LightSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "l",
+          "name": "illuminance",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "LDR"
+        }
+      ]
+    },
+    {
+      "device_id": "solo001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:001",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "A"
+        }
+      ]
+    },
+    {
+      "device_id": "solo002",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:002",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "B"
+        }
+      ]
+    },
+    {
+      "device_id": "solo003",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:003",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "C"
+        }
+      ]
+    },
+    {
+      "device_id": "vent001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:Fan:001",
+      "entity_type": "Fan",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "exaustor 30 cm"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "tela001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:ShadeScreen:001",
+      "entity_type": "ShadeScreen",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "tela 60 por cento"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "valv001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:001",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "A"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "valv002",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:002",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "B"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "valv003",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:003",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "C"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "met001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:WeatherStation:001",
+      "entity_type": "WeatherStation",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "t",
+          "name": "temperature",
+          "type": "Number"
+        },
+        {
+          "object_id": "h",
+          "name": "humidity",
+          "type": "Number"
+        },
+        {
+          "object_id": "r",
+          "name": "solarRadiation",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "estação meteorológica"
+        }
+      ]
+    },
+    {
+      "device_id": "gw001",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:Gateway:001",
+      "entity_type": "Gateway",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "c",
+          "name": "localTime",
+          "type": "Text"
+        },
+        {
+          "object_id": "hr",
+          "name": "hour",
+          "type": "Number"
+        },
+        {
+          "object_id": "d",
+          "name": "day",
+          "type": "Number"
+        },
+        {
+          "object_id": "x",
+          "name": "timeScale",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "gateway com RTC"
+        }
+      ]
+    },
+    {
+      "device_id": "solo004",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:004",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "D"
+        }
+      ]
+    },
+    {
+      "device_id": "valv004",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:004",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "D"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "solo005",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:005",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "E"
+        }
+      ]
+    },
+    {
+      "device_id": "valv005",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:005",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "E"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    },
+    {
+      "device_id": "solo006",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:SoilSensor:006",
+      "entity_type": "SoilSensor",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "m",
+          "name": "soilMoisture",
+          "type": "Number"
+        },
+        {
+          "object_id": "a",
+          "name": "adc",
+          "type": "Number"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "capacitivo v1.2"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "device_id": "valv006",
+      "apikey": "pel220",
+      "entity_name": "urn:ngsi-ld:IrrigationValve:006",
+      "entity_type": "IrrigationValve",
+      "transport": "MQTT",
+      "attributes": [
+        {
+          "object_id": "s",
+          "name": "state",
+          "type": "Text"
+        }
+      ],
+      "static_attributes": [
+        {
+          "name": "refGreenhouse",
+          "type": "Relationship",
+          "value": "urn:ngsi-ld:Greenhouse:001"
+        },
+        {
+          "name": "deviceModel",
+          "type": "Text",
+          "value": "solenoide 12 V"
+        },
+        {
+          "name": "bed",
+          "type": "Text",
+          "value": "F"
+        }
+      ],
+      "commands": [
+        {
+          "name": "on",
+          "type": "command"
+        },
+        {
+          "name": "off",
+          "type": "command"
+        }
+      ]
+    }
+  ],
+  "example_rules": [
+    {
+      "id": "urn:ngsi-ld:ControlRule:001",
+      "type": "ControlRule",
+      "name": {
+        "type": "Text",
+        "value": "Ventilar no calor"
+      },
+      "description": {
+        "type": "Text",
+        "value": "Histerese: liga em 30 graus, desliga em 27"
+      },
+      "enabled": {
+        "type": "Boolean",
+        "value": false
+      },
+      "priority": {
+        "type": "Number",
+        "value": 1
+      },
+      "refGreenhouse": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:Greenhouse:001"
+      },
+      "refActuator": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:Fan:001"
+      },
+      "action": {
+        "type": "Text",
+        "value": "on"
+      },
+      "condition": {
+        "type": "StructuredValue",
+        "value": {
+          "sensor": "urn:ngsi-ld:AirSensor:001",
+          "attribute": "temperature",
+          "operator": "above",
+          "trigger": 30,
+          "release": 27,
+          "holdMinutes": 0
+        }
+      },
+      "window": {
+        "type": "StructuredValue",
+        "value": {}
+      },
+      "maxMinutes": {
+        "type": "Number",
+        "value": 0
+      },
+      "active": {
+        "type": "Boolean",
+        "value": false
+      },
+      "lastReason": {
+        "type": "Text",
+        "value": "criada pelo preparador"
+      }
+    },
+    {
+      "id": "urn:ngsi-ld:ControlRule:002",
+      "type": "ControlRule",
+      "name": {
+        "type": "Text",
+        "value": "Sombra no pico do sol"
+      },
+      "description": {
+        "type": "Text",
+        "value": "Horario: tela estendida das 11h as 15h da estufa"
+      },
+      "enabled": {
+        "type": "Boolean",
+        "value": false
+      },
+      "priority": {
+        "type": "Number",
+        "value": 1
+      },
+      "refGreenhouse": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:Greenhouse:001"
+      },
+      "refActuator": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:ShadeScreen:001"
+      },
+      "action": {
+        "type": "Text",
+        "value": "on"
+      },
+      "condition": {
+        "type": "StructuredValue",
+        "value": {}
+      },
+      "window": {
+        "type": "StructuredValue",
+        "value": {
+          "from": "11:00",
+          "to": "15:00"
+        }
+      },
+      "maxMinutes": {
+        "type": "Number",
+        "value": 0
+      },
+      "active": {
+        "type": "Boolean",
+        "value": false
+      },
+      "lastReason": {
+        "type": "Text",
+        "value": "criada pelo preparador"
+      }
+    },
+    {
+      "id": "urn:ngsi-ld:ControlRule:003",
+      "type": "ControlRule",
+      "name": {
+        "type": "Text",
+        "value": "Irrigar o canteiro B quando secar"
+      },
+      "description": {
+        "type": "Text",
+        "value": "Abre abaixo de 0,22 mantido por 10 min e fecha em 0,30, no maximo 60 min aberta"
+      },
+      "enabled": {
+        "type": "Boolean",
+        "value": false
+      },
+      "priority": {
+        "type": "Number",
+        "value": 1
+      },
+      "refGreenhouse": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:Greenhouse:001"
+      },
+      "refActuator": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:IrrigationValve:002"
+      },
+      "action": {
+        "type": "Text",
+        "value": "on"
+      },
+      "condition": {
+        "type": "StructuredValue",
+        "value": {
+          "sensor": "urn:ngsi-ld:SoilSensor:002",
+          "attribute": "soilMoisture",
+          "operator": "below",
+          "trigger": 0.22,
+          "release": 0.3,
+          "holdMinutes": 10
+        }
+      },
+      "window": {
+        "type": "StructuredValue",
+        "value": {}
+      },
+      "maxMinutes": {
+        "type": "Number",
+        "value": 60
+      },
+      "active": {
+        "type": "Boolean",
+        "value": false
+      },
+      "lastReason": {
+        "type": "Text",
+        "value": "criada pelo preparador"
+      }
+    },
+    {
+      "id": "urn:ngsi-ld:ControlRule:004",
+      "type": "ControlRule",
+      "name": {
+        "type": "Text",
+        "value": "Sem irrigar a noite"
+      },
+      "description": {
+        "type": "Text",
+        "value": "Prioridade maior: de noite a valvula B fica fechada mesmo com o solo seco"
+      },
+      "enabled": {
+        "type": "Boolean",
+        "value": false
+      },
+      "priority": {
+        "type": "Number",
+        "value": 5
+      },
+      "refGreenhouse": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:Greenhouse:001"
+      },
+      "refActuator": {
+        "type": "Relationship",
+        "value": "urn:ngsi-ld:IrrigationValve:002"
+      },
+      "action": {
+        "type": "Text",
+        "value": "off"
+      },
+      "condition": {
+        "type": "StructuredValue",
+        "value": {}
+      },
+      "window": {
+        "type": "StructuredValue",
+        "value": {
+          "from": "20:00",
+          "to": "05:00"
+        }
+      },
+      "maxMinutes": {
+        "type": "Number",
+        "value": 0
+      },
+      "active": {
+        "type": "Boolean",
+        "value": false
+      },
+      "lastReason": {
+        "type": "Text",
+        "value": "criada pelo preparador"
+      }
+    }
+  ],
+  "history_types": [
+    "AirSensor",
+    "LightSensor",
+    "SoilSensor",
+    "Fan",
+    "ShadeScreen",
+    "IrrigationValve",
+    "WeatherStation",
+    "Gateway",
+    "ControlRule"
+  ],
+  "history_attrs": [
+    "temperature",
+    "humidity",
+    "illuminance",
+    "soilMoisture",
+    "state",
+    "solarRadiation",
+    "hour",
+    "active"
+  ],
+  "subscription_description": "PEL220 gemeo - historico da estufa para o Cygnus"
+}

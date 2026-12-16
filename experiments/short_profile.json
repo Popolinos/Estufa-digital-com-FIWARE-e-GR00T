@@ -1,0 +1,7 @@
+{
+  "repeats_detection": 2,
+  "repeats_pick_per_position": 2,
+  "repeats_integrated_per_fruit": 2,
+  "repeats_integrated_control": 1,
+  "seed": 22003
+}

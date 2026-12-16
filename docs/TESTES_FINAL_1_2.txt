@@ -1,0 +1,6 @@
+......................................................                   [100%]
+54 passed in 2.74s
+..................                                                       [100%]
+18 passed in 1.42s
+
+Python AST, JSON, YAML, Bash syntax verified. Real Docker, SAPIEN, GR00T and Godot not executed.

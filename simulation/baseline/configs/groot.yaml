@@ -1,0 +1,12 @@
+# Conexão igual à Estufa MuJoCo V4.1; altere host para o IP do servidor remoto.
+server:
+  host: host.docker.internal
+  port: 5555
+  timeout_ms: 30000
+  token_env: GROOT_API_TOKEN
+checkpoint: nvidia/GR00T-N1.7-SimplerEnv-Fractal
+embodiment_tag: SIMPLER_ENV_GOOGLE
+inference:
+  n_action_steps: 2 # menos chamadas; use 1 para baseline NVIDIA, 4/8 após validar
+  max_actions: 240 # limite por comando, não por sessão
+  confirmation_steps: 6 # ações consecutivas para confirmar agarramento/soltura

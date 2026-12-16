@@ -1,0 +1,10 @@
+ARG SIM_IMAGE=estufa-digital/maniskill:stage2
+FROM ${SIM_IMAGE}
+WORKDIR /app
+RUN uv pip install --python "$(command -v python)" paho-mqtt==2.1.0 jsonschema==4.23.0
+COPY simulation/baseline/worlds/ /app/worlds/
+COPY simulation/baseline/robot/policy.py /app/robot/policy.py
+COPY unified /app/unified
+ENV PROJECT_ROOT=/project PYTHONUNBUFFERED=1
+CMD ["python", "-m", "unified.main"]
+COPY scripts/check-policy.py /app/check-policy.py

@@ -1,0 +1,42 @@
+# Only used by the scientific runner. Normal tasks.sh never includes this file.
+services:
+  simulation:
+    environment:
+      ESTUFA_EXPERIMENT_SPEC: /science/active.json
+      ESTUFA_EXPERIMENT_ROLE: sim
+    volumes:
+      - ./results/experiments:/science
+      - ${SCIENCE_RUNTIME_DIR:?Research runner only}:/app/results
+  rules:
+    environment:
+      ESTUFA_EXPERIMENT_SPEC: /science/active.json
+      ESTUFA_EXPERIMENT_ROLE: rules
+    volumes:
+      - ./results/experiments:/science
+  gateway:
+    environment:
+      ESTUFA_EXPERIMENT_SPEC: /science/active.json
+      ESTUFA_EXPERIMENT_ROLE: gateway
+    volumes:
+      - ./results/experiments:/science
+      - ${SCIENCE_RUNTIME_DIR:?Research runner only}:/results:ro
+  science-tools:
+    profiles: [science]
+    image: estufa-digital/science-tools:1
+    user: "${SCIENCE_UID:-0}:${SCIENCE_GID:-0}"
+    build:
+      context: .
+      dockerfile: experiments/Dockerfile
+    working_dir: /project
+    environment:
+      PROJECT_ROOT: /project
+      PYTHONPATH: /project
+      PYTHONDONTWRITEBYTECODE: '1'
+      MPLCONFIGDIR: /tmp/mpl
+      ESTUFA_EXPERIMENT_SPEC: /science/active.json
+      ESTUFA_EXPERIMENT_ROLE: client
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Run tasks.sh setup}
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:?Run tasks.sh setup}
+    volumes:
+      - ./:/project:ro
+      - ./results/experiments:/science

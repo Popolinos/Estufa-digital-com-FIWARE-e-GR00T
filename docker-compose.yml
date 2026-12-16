@@ -1,0 +1,528 @@
+name: estufa-digital
+services:
+  groot:
+    profiles: [groot]
+    image: estufa-pel220/gr00t:${GROOT_REF:-main}
+    build:
+      context: ./.local/Isaac-GR00T
+      dockerfile: docker/Dockerfile
+    init: true
+    user: "${ESTUFA_UID:-1000}:${ESTUFA_GID:-1000}"
+    working_dir: /workspace/Isaac-GR00T
+    entrypoint: [python, -u, /estufa-groot/serve.py]
+    volumes:
+    - ./.local/Isaac-GR00T:/workspace/Isaac-GR00T:ro
+    - ./groot:/estufa-groot:ro
+    - ${HF_CACHE_DIR:-./.local/hf-cache}:/hf-cache
+    - ./.local/hf-auth:/hf-auth:ro
+    - ./.local/groot-state:/groot-state
+    environment:
+      PYTHONPATH: /workspace/Isaac-GR00T
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: '1'
+      HF_HOME: /hf-cache
+      HF_TOKEN_PATH: /hf-auth/token
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      GROOT_MODEL_REVISION: ${GROOT_MODEL_REVISION:-main}
+      GROOT_REF: ${GROOT_REF:-main}
+      GROOT_API_TOKEN: ${GROOT_API_TOKEN:-}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    shm_size: 2gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+    networks:
+      vla:
+        aliases: [groot]
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1',5555),3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 120m
+  orion:
+    image: quay.io/fiware/orion:4.1.0
+    hostname: orion
+    depends_on:
+      mongo-db:
+        condition: service_healthy
+    command: -dbURI mongodb://mongo-db -logLevel WARN
+    tmpfs: /tmp
+    healthcheck:
+      test: curl --fail -s http://orion:1026/version || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    ports:
+    - 127.0.0.1:${ORION_PORT:-1026}:1026
+  mongo-db:
+    image: mongo:6.0
+    hostname: mongo-db
+    volumes:
+    - mongo-db:/data/db
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --eval
+      - db.adminCommand('ping')
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+  iot-agent:
+    image: quay.io/fiware/iotagent-json:3.7.0-distroless
+    hostname: iot-agent-json
+    depends_on:
+      orion:
+        condition: service_healthy
+      mongo-db:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    environment:
+    - IOTA_CB_HOST=orion
+    - IOTA_CB_PORT=1026
+    - IOTA_NORTH_PORT=4041
+    - IOTA_REGISTRY_TYPE=mongodb
+    - IOTA_LOG_LEVEL=WARN
+    - IOTA_MONGO_HOST=mongo-db
+    - IOTA_MONGO_PORT=27017
+    - IOTA_MONGO_DB=iotagentjson
+    - IOTA_MQTT_HOST=mosquitto
+    - IOTA_MQTT_PORT=1883
+    - IOTA_DEFAULT_TRANSPORT=MQTT
+    - IOTA_PROVIDER_URL=http://iot-agent-json:4041
+    - IOTA_DEFAULT_RESOURCE=/iot/json
+    - IOTA_TIMESTAMP=true
+    - IOTA_CB_NGSI_VERSION=v2
+    - IOTA_AUTOCAST=true
+    - IOTA_MQTT_USERNAME=iot-agent
+    - IOTA_MQTT_PASSWORD=${MQTT_IOTA_PASSWORD:?Run tasks.sh setup}
+    - IOTA_MQTT_QOS=0
+    - IOTA_MQTT_RETAIN=false
+    - IOTA_MQTT_AVOID_LEADING_SLASH=false
+    ports:
+    - 127.0.0.1:${IOTA_PORT:-4041}:4041
+    networks:
+      default:
+        aliases:
+        - iot-agent-json
+  mosquitto:
+    image: eclipse-mosquitto:2.0.18
+    hostname: mosquitto
+    volumes:
+    - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    - ./infrastructure/mosquitto/acl:/mosquitto/config/acl:ro
+    - mosquitto-data:/mosquitto/data
+    - mosquitto-auth:/mosquitto/auth:ro
+    ports:
+    - 127.0.0.1:${MQTT_PORT:-1883}:1883
+    depends_on:
+      mqtt-init:
+        condition: service_completed_successfully
+    environment:
+      MQTT_DOCTOR_PASSWORD: ${MQTT_DOCTOR_PASSWORD:?Run tasks.sh setup}
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mosquitto_pub -h 127.0.0.1 -u doctor -P "$$MQTT_DOCTOR_PASSWORD" -V mqttv5
+        -q 1 -t pel220/v1/diagnostics/doctor -m health
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  cygnus:
+    image: quay.io/fiware/cygnus-ngsi:3.11.0
+    hostname: cygnus
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+    - CYGNUS_MYSQL_SERVICE_PORT=5050
+    - CYGNUS_MYSQL_HOST=mysql-db
+    - CYGNUS_MYSQL_PORT=3306
+    - CYGNUS_MYSQL_USER=root
+    - CYGNUS_MYSQL_PASS=${MYSQL_ROOT_PASSWORD:?Run tasks.sh setup}
+    - CYGNUS_SERVICE_PORT=5050
+    - CYGNUS_API_PORT=5080
+    - CYGNUS_LOG_LEVEL=WARN
+    healthcheck:
+      test: curl --fail -s http://localhost:5080/v1/version || exit 1
+      interval: 10s
+  mysql-db:
+    image: mysql:8.0
+    hostname: mysql-db
+    environment:
+    - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?Run tasks.sh setup}
+    - MYSQL_ROOT_HOST=%
+    volumes:
+    - mysql-db:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mysqladmin ping -h localhost -u root -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  historico:
+    build: ./infrastructure/history
+    image: estufa-digital/history:stage2
+    hostname: historico
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+    - MYSQL_HOST=mysql-db
+    - MYSQL_PORT=3306
+    - MYSQL_USER=root
+    - MYSQL_PASS=${MYSQL_ROOT_PASSWORD:?Run tasks.sh setup}
+    - BANCO=fei
+    - CAMINHO=/pel220
+    - PORTA=8090
+    ports:
+    - 127.0.0.1:${HISTORY_PORT:-8090}:8090
+  mqtt-init:
+    image: eclipse-mosquitto:2.0.18
+    user: 0:0
+    entrypoint:
+    - /bin/sh
+    - /init.sh
+    environment:
+      MQTT_IOTA_PASSWORD: ${MQTT_IOTA_PASSWORD:?Run tasks.sh setup}
+      MQTT_ESP32_PASSWORD: ${MQTT_ESP32_PASSWORD:?Run tasks.sh setup}
+      MQTT_ROBOT_PASSWORD: ${MQTT_ROBOT_PASSWORD:?Run tasks.sh setup}
+      MQTT_RULES_PASSWORD: ${MQTT_RULES_PASSWORD:?Run tasks.sh setup}
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Run tasks.sh setup}
+      MQTT_DOCTOR_PASSWORD: ${MQTT_DOCTOR_PASSWORD:?Run tasks.sh setup}
+    volumes:
+    - ./infrastructure/mosquitto/init.sh:/init.sh:ro
+    - mosquitto-auth:/mosquitto/auth
+    restart: 'no'
+  preparador:
+    build: ./infrastructure/fiware
+    image: estufa-digital/provision:stage2
+    restart: 'no'
+    depends_on:
+      orion:
+        condition: service_healthy
+      iot-agent:
+        condition: service_started
+      cygnus:
+        condition: service_healthy
+    volumes:
+    - ./config.yaml:/app/config.yaml:ro
+    environment:
+      PYTHONUNBUFFERED: '1'
+  reference:
+    networks: [default, vla]
+    image: ${SIM_IMAGE:-estufa-digital/maniskill:stage2}
+    build:
+      context: ./simulation/baseline
+      args:
+        GROOT_REF: ${GROOT_REF:-main}
+    profiles:
+    - reference
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      GROOT_API_TOKEN: ${GROOT_API_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
+    volumes:
+    - ./config.yaml:/app/unified_config.yaml:ro
+    - ./maps:/app/unified_maps:ro
+    - ./results:/app/results
+    - ./simulation/baseline/stage2_launch.py:/app/stage2_launch.py:ro
+    - ./simulation/baseline/stage2_config.py:/app/stage2_config.py:ro
+    init: true
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health',timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    command:
+    - python
+    - stage2_launch.py
+    - reference
+    ports:
+    - 127.0.0.1:${REFERENCE_PORT:-9998}:8080
+  greenhouse:
+    networks: [default, vla]
+    image: ${SIM_IMAGE:-estufa-digital/maniskill:stage2}
+    build:
+      context: ./simulation/baseline
+      args:
+        GROOT_REF: ${GROOT_REF:-main}
+    profiles:
+    - greenhouse
+    extra_hosts: &id001
+    - host.docker.internal:host-gateway
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      GROOT_API_TOKEN: ${GROOT_API_TOKEN:-}
+    deploy: &id002
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
+    volumes:
+    - ./config.yaml:/app/unified_config.yaml:ro
+    - ./maps:/app/unified_maps:ro
+    - ./results:/app/results
+    - ./simulation/baseline/stage2_launch.py:/app/stage2_launch.py:ro
+    - ./simulation/baseline/stage2_config.py:/app/stage2_config.py:ro
+    init: true
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health',timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    command:
+    - python
+    - stage2_launch.py
+    - greenhouse
+    ports:
+    - 127.0.0.1:${GREENHOUSE_PORT:-9999}:8080
+  greenhouse-friendly:
+    networks: [default, vla]
+    image: ${SIM_IMAGE:-estufa-digital/maniskill:stage2}
+    build:
+      context: ./simulation/baseline
+      args:
+        GROOT_REF: ${GROOT_REF:-main}
+    profiles:
+    - greenhouse-friendly
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      GROOT_API_TOKEN: ${GROOT_API_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
+    volumes:
+    - ./config.yaml:/app/unified_config.yaml:ro
+    - ./maps:/app/unified_maps:ro
+    - ./results:/app/results
+    - ./simulation/baseline/stage2_launch.py:/app/stage2_launch.py:ro
+    - ./simulation/baseline/stage2_config.py:/app/stage2_config.py:ro
+    init: true
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health',timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    command:
+    - python
+    - stage2_launch.py
+    - greenhouse-friendly
+    ports:
+    - 127.0.0.1:${FRIENDLY_PORT:-9997}:8080
+  gpu-doctor:
+    profiles:
+    - tools
+    build: ./infrastructure/doctor
+    image: estufa-digital/gpu-doctor:stage4
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: 1
+            capabilities:
+            - gpu
+    command:
+    - /bin/sh
+    - /doctor.sh
+  tests:
+    networks: [default, vla]
+    profiles:
+    - tools
+    build: ./infrastructure/tests
+    image: estufa-digital/tests:stage2
+    volumes:
+    - ./:/app:ro
+    working_dir: /app
+    command:
+    - pytest
+    - -q
+    - -p
+    - no:cacheprovider
+    - tests
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+      MQTT_ESP32_PASSWORD: ${MQTT_ESP32_PASSWORD:?Run tasks.sh setup}
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Run tasks.sh setup}
+      PROJECT_ROOT: /app
+      MQTT_DOCTOR_PASSWORD: ${MQTT_DOCTOR_PASSWORD:?Run tasks.sh setup}
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:?Run tasks.sh setup}
+  simulation:
+    networks: [default, vla]
+    profiles:
+    - integrated
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      preparador:
+        condition: service_completed_successfully
+    init: true
+    volumes:
+    - ./config.yaml:/project/config.yaml:ro
+    - ./contracts:/project/contracts:ro
+    - ./maps:/project/maps:ro
+    - ./infrastructure/fiware/catalog.json:/project/infrastructure/fiware/catalog.json:ro
+    - ./results:/app/results
+    environment:
+      PYTHONUNBUFFERED: '1'
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      GROOT_API_TOKEN: ${GROOT_API_TOKEN:-}
+      SIM_WORLD: ${SIM_WORLD:-}
+      MQTT_ROBOT_PASSWORD: ${MQTT_ROBOT_PASSWORD:?Run tasks.sh setup}
+      MQTT_ESP32_PASSWORD: ${MQTT_ESP32_PASSWORD:?Run tasks.sh setup}
+    image: estufa-digital/sim:stage4
+    build:
+      context: .
+      dockerfile: unified/Dockerfile.sim
+      args:
+        SIM_IMAGE: ${SIM_IMAGE:-estufa-digital/maniskill:stage2}
+    extra_hosts: *id001
+    deploy: *id002
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - from pathlib import Path; assert Path("/tmp/estufa-ready").exists()
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 180s
+  rules:
+    profiles:
+    - integrated
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      preparador:
+        condition: service_completed_successfully
+    init: true
+    volumes:
+    - ./config.yaml:/project/config.yaml:ro
+    - ./contracts:/project/contracts:ro
+    - ./maps:/project/maps:ro
+    - ./infrastructure/fiware/catalog.json:/project/infrastructure/fiware/catalog.json:ro
+    environment:
+      PYTHONUNBUFFERED: '1'
+      MQTT_RULES_PASSWORD: ${MQTT_RULES_PASSWORD:?Run tasks.sh setup}
+    image: estufa-digital/services:stage3
+    build:
+      context: .
+      dockerfile: unified/Dockerfile.cpu
+    command:
+    - python
+    - -m
+    - unified.rules
+  context:
+    profiles:
+    - integrated
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      preparador:
+        condition: service_completed_successfully
+    init: true
+    volumes:
+    - ./config.yaml:/project/config.yaml:ro
+    - ./contracts:/project/contracts:ro
+    - ./maps:/project/maps:ro
+    - ./infrastructure/fiware/catalog.json:/project/infrastructure/fiware/catalog.json:ro
+    environment:
+      PYTHONUNBUFFERED: '1'
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Run tasks.sh setup}
+    image: estufa-digital/services:stage3
+    build:
+      context: .
+      dockerfile: unified/Dockerfile.cpu
+    command:
+    - python
+    - -m
+    - unified.context
+  gateway:
+    profiles:
+    - integrated
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    image: estufa-digital/gateway:stage4
+    init: true
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      preparador:
+        condition: service_completed_successfully
+    environment:
+      PROJECT_ROOT: /project
+      RESULTS_DIR: /results
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Run tasks.sh setup}
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:?Run tasks.sh setup}
+    volumes:
+    - ./config.yaml:/project/config.yaml:ro
+    - ./contracts:/project/contracts:ro
+    - ./infrastructure/fiware/catalog.json:/project/infrastructure/fiware/catalog.json:ro
+    - ./results:/results:ro
+    ports:
+    - 127.0.0.1:${GATEWAY_PORT:-8765}:8765
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-db: null
+  mosquitto-data: null
+  mysql-db: null
+  mosquitto-auth: null
+
+networks:
+  vla:
+    external: true
+    name: ${GROOT_NETWORK:-estufa-pel220-vla}

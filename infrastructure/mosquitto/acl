@@ -1,0 +1,48 @@
+user iot-agent
+topic read /json/pel220/+/attrs
+topic read /json/pel220/+/attrs/+
+topic read /json/pel220/+/cmdexe
+topic write /pel220/+/cmd
+
+user esp32
+topic write /json/pel220/+/attrs
+topic write /json/pel220/+/cmdexe
+topic read /pel220/+/cmd
+topic write pel220/v1/environment/sample/+
+topic write pel220/v1/availability/esp32
+
+user robot
+topic write pel220/v1/robot/state
+topic write pel220/v1/scene/state
+topic write pel220/v1/policy/state
+topic write pel220/v1/mission/state
+topic write pel220/v1/acks/+
+topic write pel220/v1/availability/robot
+topic read pel220/v1/commands/+
+topic read pel220/v1/lease/+
+
+user rules
+topic read pel220/v1/environment/sample/+
+topic read pel220/v1/mission/state
+topic read pel220/v1/acks/+
+topic read pel220/v1/commands/+
+topic write pel220/v1/alerts/+
+topic write pel220/v1/acks/+
+topic read pel220/v1/availability/robot
+topic write pel220/v1/commands/rules
+topic write pel220/v1/availability/rules
+
+user gateway
+topic read pel220/v1/#
+topic write pel220/v1/commands/godot
+topic write pel220/v1/lease/godot
+topic write pel220/v1/availability/gateway
+
+user doctor
+topic write pel220/v1/diagnostics/doctor
+topic read pel220/v1/diagnostics/doctor
+topic read pel220/v1/availability/robot
+topic read pel220/v1/robot/state
+topic read pel220/v1/scene/state
+topic read pel220/v1/policy/state
+topic read pel220/v1/environment/sample/+

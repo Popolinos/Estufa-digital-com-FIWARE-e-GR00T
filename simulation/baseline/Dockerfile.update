@@ -1,0 +1,4 @@
+ARG BASE_IMAGE=estufa-maniskill:v1.3
+FROM ${BASE_IMAGE}
+WORKDIR /app
+COPY . /app

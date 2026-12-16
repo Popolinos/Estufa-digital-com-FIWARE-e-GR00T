@@ -1,0 +1,9 @@
+...........................................                              [100%]
+43 passed in 1.56s
+..................                                                       [100%]
+18 passed in 1.28s
+Parsed source files: {'.py': 49, '.yaml': 9, '.yml': 2, '.json': 4}
+tasks.sh: Bash syntax OK
+WebSocket test: one intermittent cancellation observed before cleanup change; 5/5 isolated reruns passed after change.
+Local Python: Python 3.13.5
+No Docker/Godot/SAPIEN/Vulkan/GR00T runtime tests executed.

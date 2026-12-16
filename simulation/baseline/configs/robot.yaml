@@ -1,0 +1,37 @@
+reference_task: google_robot_pick_coke_can
+seed: 42
+navigation:
+  drive_model: differential
+  reverse_retreat: true
+  aisle_y: 0.0
+  speed_m_s: 0.35
+  yaw_speed_rad_s: 0.8
+  tick_s: 0.05
+  root_z: 0.06205
+  yaw_offset_rad: 0.0
+  stop_on_contact: true
+scene:
+  cylinder_radius: 0.025
+  cylinder_half_height: 0.045
+  friendly_cylinder_half_height: 0.065
+  cylinder_density: 250
+  lift_threshold_m: 0.025
+  grasp_steps: 3
+  overview_width: 768
+  overview_height: 432
+  friendly_table_height: 0.8
+  friendly_table_half_depth: 0.48
+performance:
+  overview_interval_s: 0.5
+  camera_interval_s: 0.25
+  jpeg_quality: 75
+  navigation_frame_interval_s: 0.5
+manual:
+  gripper_open_action: 1.0
+  gripper_close_action: 0.0
+  gripper_steps: 15
+  arm_return_speed_rad_s: 0.7
+  arm_return_tolerance_rad: 0.1
+  transport_tcp_z_base_m: 1.12 # altura mínima do TCP no referencial da base
+  transport_speed_rad_s: 0.35
+  carry_assist: true # restrição física temporária apenas após agarramento detectado

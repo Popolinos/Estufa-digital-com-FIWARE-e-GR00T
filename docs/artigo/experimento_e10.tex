@@ -1,0 +1,85 @@
+% Adendo ao planejamento experimental; inserir após E08, antes de "Dados...".
+% Não é um arquivo LaTeX autônomo. Requer o mesmo preâmbulo do artigo.
+\subsection{E10 -- Influência do horizonte de execução de ações na coleta de banana}
+\label{sec:e10}
+O experimento avalia a influência do horizonte de execução de ações do modelo
+Visão-Linguagem-Ação (VLA) GR00T sobre o desempenho da coleta isolada de uma
+banana na estufa de frutas. O parâmetro $H_a$ corresponde a
+\texttt{n\_action\_steps} da configuração de inferência: a cada consulta, o
+executor recebe uma sequência de ações e aplica até $H_a$ ações consecutivas
+antes de realizar uma nova consulta com a observação atualizada. Um resultado
+verificado ou um limite de execução pode interromper essa sequência. Não se
+altera o horizonte de predição anunciado pelo servidor nem o checkpoint do
+modelo. Os tratamentos considerados são $H_a\in\{1,3,8\}$; a condição $H_a=1$
+é a referência operacional da tarefa de coleta. A hipótese exploratória é que
+o horizonte afeta o equilíbrio entre frequência de realimentação visual,
+custo de inferência e sucesso da manipulação; não se pressupõe que o maior ou
+menor valor seja superior.
+
+\begin{table}[htbp]
+\caption{Planejamento do ensaio E10 por horizonte de execução.}
+\label{tab:e10_plano}
+\centering
+\footnotesize
+\begin{tabular}{|c|c|c|c|}
+\hline
+$H_a$ & Nominal & Deslocada & Total \\ \hline
+1 & 15 & 15 & 30 \\ \hline
+3 & 15 & 15 & 30 \\ \hline
+8 & 15 & 15 & 30 \\ \hline
+Total & 45 & 45 & 90 \\ \hline
+\end{tabular}
+\end{table}
+
+As 30 condições iniciais são compostas por 15 cenários nominais e 15 com
+deslocamento planar da banana de até $\pm 0{,}02$~m por eixo, conforme E05.
+Cada condição é reproduzida nos três tratamentos com a mesma seed da planta
+e do simulador, posição inicial planejada, deslocamento do objeto, alvo,
+instrução e configuração de câmera. A ordem das condições é pseudoaleatória
+e a sequência dos três horizontes é contrabalanceada: as seis permutações
+ocorrem cinco vezes cada. Cada tentativa reinicializa a cena e a política.
+A seed do servidor externo de inferência não é controlada pelo cliente;
+a repetibilidade não implica determinismo bit a bit. São realizados três
+episódios de piloto, um por horizonte, separados das 90 tentativas
+planejadas, para verificar a compatibilidade do servidor com o maior
+horizonte, a inicialização e a instrumentação. Permanecem constantes os
+limites de tempo (60~s de relógio desde o comando até a conclusão) e de
+ações, bem como as configurações de percepção e controle. A instrução
+é \texttt{Pick up the banana from the table}.
+
+O desfecho primário conserva o critério físico de E05: preensão efetiva da
+banana-alvo, elevação de pelo menos 5~cm acima da altura inicial em repouso e
+retenção por pelo menos 1~s de tempo simulado, com sucesso verificado dentro
+do horizonte temporal da tarefa. A taxa de sucesso observada por tratamento
+é $100S_h/N_h$, sendo $S_h$ o número de sucessos e $N_h$ o número de tentativas
+avaliáveis no tratamento $h$ (planejadas: 30 por tratamento). Tentativas
+validamente observadas que terminam em timeout ou limite de ações são
+falhas; episódio sem comprovação do horizonte efetivo, perda de
+instrumentação ou coleta incompleta é indicado separadamente, com sua causa.
+Os dados de E05 e E08 não são reutilizados como repetições de E10.
+
+Registram-se o horizonte solicitado e efetivamente validado pelo cliente,
+seed, condição inicial, identificador da tentativa, duração até a conclusão
+ou falha, número de consultas iniciadas e concluídas, número de ações
+efetivamente executadas, e duração acumulada das inferências dentro da
+janela da tarefa. Consultas ainda em andamento no encerramento são
+identificadas separadamente. O tempo até a coleta é reportado apenas nos
+casos bem-sucedidos, acompanhado da proporção de sucesso; o tempo até a
+finalização de uma tentativa é reportado para todas as tentativas avaliáveis.
+O aquecimento do modelo constitui etapa anterior à tarefa e não integra
+a latência de inferência experimental.
+
+\textit{Visualização e interpretação:} gráfico de barras da taxa de
+sucesso por horizonte com IC95\% de Wilson e contagens absolutas;
+comparação descritiva por posição nominal e deslocada; boxplots de duração
+da tentativa, tempo até a coleta nos sucessos, consultas ao modelo, tempo
+acumulado de inferência e quantidade de ações.
+A curva acumulada de conclusão bem-sucedida usa todas as tentativas
+avaliáveis no denominador. Como as condições são pareadas, diferenças
+exploratórias em pontos percentuais entre os horizontes são calculadas
+somente nos pares com ambos os resultados disponíveis, com IC por
+reamostragem de pares; diferenças temporais entre tratamentos referem-se
+a pares nos quais ambos tiveram sucesso. Testes pareados de McNemar são
+exploratórios, sem afirmação de superioridade generalizada ou controle
+confirmatório de multiplicidade. O ensaio não é um teste de produção
+agrícola nem demonstra robustez para outras frutas ou instalações físicas.

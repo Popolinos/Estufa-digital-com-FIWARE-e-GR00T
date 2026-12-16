@@ -1,0 +1,619 @@
+frame: world
+units: m, rad
+home:
+- -5.15
+- 0
+- 0
+tables:
+  1:
+    id: gh_bed_S1
+    center:
+    - -3.5
+    - -2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - -4.27
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -4.27
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -4.27
+        - -1.92
+        - 1.08
+        far_plant:
+        - -4.27
+        - -2.38
+        - 1.08
+        bed: gh_bed_S1
+        demo_object: gr_demo_1_1
+        object_position:
+        - -4.27
+        - -1.92
+        - 0.997
+      2:
+        approach:
+        - -3.76
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -3.76
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -3.76
+        - -1.92
+        - 1.08
+        far_plant:
+        - -3.76
+        - -2.38
+        - 1.08
+        bed: gh_bed_S1
+        demo_object: gr_demo_1_2
+        object_position:
+        - -3.76
+        - -1.92
+        - 0.997
+      3:
+        approach:
+        - -3.25
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -3.25
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -3.25
+        - -1.92
+        - 1.08
+        far_plant:
+        - -3.25
+        - -2.38
+        - 1.08
+        bed: gh_bed_S1
+        demo_object: gr_demo_1_3
+        object_position:
+        - -3.25
+        - -1.92
+        - 0.997
+      4:
+        approach:
+        - -2.74
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -2.74
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -2.74
+        - -1.92
+        - 1.08
+        far_plant:
+        - -2.74
+        - -2.38
+        - 1.08
+        bed: gh_bed_S1
+        demo_object: gr_demo_1_4
+        object_position:
+        - -2.74
+        - -1.92
+        - 0.997
+  2:
+    id: gh_bed_S2
+    center:
+    - -0.75
+    - -2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - -1.52
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -1.52
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -1.52
+        - -1.92
+        - 1.08
+        far_plant:
+        - -1.52
+        - -2.38
+        - 1.08
+        bed: gh_bed_S2
+        demo_object: gr_demo_2_1
+        object_position:
+        - -1.52
+        - -1.92
+        - 0.997
+      2:
+        approach:
+        - -1.01
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -1.01
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -1.01
+        - -1.92
+        - 1.08
+        far_plant:
+        - -1.01
+        - -2.38
+        - 1.08
+        bed: gh_bed_S2
+        demo_object: gr_demo_2_2
+        object_position:
+        - -1.01
+        - -1.92
+        - 0.997
+      3:
+        approach:
+        - -0.5
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - -0.5
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - -0.5
+        - -1.92
+        - 1.08
+        far_plant:
+        - -0.5
+        - -2.38
+        - 1.08
+        bed: gh_bed_S2
+        demo_object: gr_demo_2_3
+        object_position:
+        - -0.5
+        - -1.92
+        - 0.997
+      4:
+        approach:
+        - 0.01
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - 0.01
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - 0.01
+        - -1.92
+        - 1.08
+        far_plant:
+        - 0.01
+        - -2.38
+        - 1.08
+        bed: gh_bed_S2
+        demo_object: gr_demo_2_4
+        object_position:
+        - 0.01
+        - -1.92
+        - 0.997
+  3:
+    id: gh_bed_S3
+    center:
+    - 2.0
+    - -2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - 1.23
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - 1.23
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - 1.23
+        - -1.92
+        - 1.08
+        far_plant:
+        - 1.23
+        - -2.38
+        - 1.08
+        bed: gh_bed_S3
+        demo_object: gr_demo_3_1
+        object_position:
+        - 1.23
+        - -1.92
+        - 0.997
+      2:
+        approach:
+        - 1.74
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - 1.74
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - 1.74
+        - -1.92
+        - 1.08
+        far_plant:
+        - 1.74
+        - -2.38
+        - 1.08
+        bed: gh_bed_S3
+        demo_object: gr_demo_3_2
+        object_position:
+        - 1.74
+        - -1.92
+        - 0.997
+      3:
+        approach:
+        - 2.25
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - 2.25
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - 2.25
+        - -1.92
+        - 1.08
+        far_plant:
+        - 2.25
+        - -2.38
+        - 1.08
+        bed: gh_bed_S3
+        demo_object: gr_demo_3_3
+        object_position:
+        - 2.25
+        - -1.92
+        - 0.997
+      4:
+        approach:
+        - 2.76
+        - 0.0
+        - -1.5707963267948966
+        work:
+        - 2.76
+        - -1.1
+        - -1.5707963267948966
+        near_plant:
+        - 2.76
+        - -1.92
+        - 1.08
+        far_plant:
+        - 2.76
+        - -2.38
+        - 1.08
+        bed: gh_bed_S3
+        demo_object: gr_demo_3_4
+        object_position:
+        - 2.76
+        - -1.92
+        - 0.997
+  4:
+    id: gh_bed_N1
+    center:
+    - -3.5
+    - 2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - -4.27
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -4.27
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -4.27
+        - 1.92
+        - 1.08
+        far_plant:
+        - -4.27
+        - 2.38
+        - 1.08
+        bed: gh_bed_N1
+        demo_object: gr_demo_4_1
+        object_position:
+        - -4.27
+        - 1.92
+        - 0.997
+      2:
+        approach:
+        - -3.76
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -3.76
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -3.76
+        - 1.92
+        - 1.08
+        far_plant:
+        - -3.76
+        - 2.38
+        - 1.08
+        bed: gh_bed_N1
+        demo_object: gr_demo_4_2
+        object_position:
+        - -3.76
+        - 1.92
+        - 0.997
+      3:
+        approach:
+        - -3.25
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -3.25
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -3.25
+        - 1.92
+        - 1.08
+        far_plant:
+        - -3.25
+        - 2.38
+        - 1.08
+        bed: gh_bed_N1
+        demo_object: gr_demo_4_3
+        object_position:
+        - -3.25
+        - 1.92
+        - 0.997
+      4:
+        approach:
+        - -2.74
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -2.74
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -2.74
+        - 1.92
+        - 1.08
+        far_plant:
+        - -2.74
+        - 2.38
+        - 1.08
+        bed: gh_bed_N1
+        demo_object: gr_demo_4_4
+        object_position:
+        - -2.74
+        - 1.92
+        - 0.997
+  5:
+    id: gh_bed_N2
+    center:
+    - -0.75
+    - 2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - -1.52
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -1.52
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -1.52
+        - 1.92
+        - 1.08
+        far_plant:
+        - -1.52
+        - 2.38
+        - 1.08
+        bed: gh_bed_N2
+        demo_object: gr_demo_5_1
+        object_position:
+        - -1.52
+        - 1.92
+        - 0.997
+      2:
+        approach:
+        - -1.01
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -1.01
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -1.01
+        - 1.92
+        - 1.08
+        far_plant:
+        - -1.01
+        - 2.38
+        - 1.08
+        bed: gh_bed_N2
+        demo_object: gr_demo_5_2
+        object_position:
+        - -1.01
+        - 1.92
+        - 0.997
+      3:
+        approach:
+        - -0.5
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - -0.5
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - -0.5
+        - 1.92
+        - 1.08
+        far_plant:
+        - -0.5
+        - 2.38
+        - 1.08
+        bed: gh_bed_N2
+        demo_object: gr_demo_5_3
+        object_position:
+        - -0.5
+        - 1.92
+        - 0.997
+      4:
+        approach:
+        - 0.01
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - 0.01
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - 0.01
+        - 1.92
+        - 1.08
+        far_plant:
+        - 0.01
+        - 2.38
+        - 1.08
+        bed: gh_bed_N2
+        demo_object: gr_demo_5_4
+        object_position:
+        - 0.01
+        - 1.92
+        - 0.997
+  6:
+    id: gh_bed_N3
+    center:
+    - 2.0
+    - 2.15
+    - 0.8
+    half_size:
+    - 1.15
+    - 0.56
+    rows:
+      1:
+        approach:
+        - 1.23
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - 1.23
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - 1.23
+        - 1.92
+        - 1.08
+        far_plant:
+        - 1.23
+        - 2.38
+        - 1.08
+        bed: gh_bed_N3
+        demo_object: gr_demo_6_1
+        object_position:
+        - 1.23
+        - 1.92
+        - 0.997
+      2:
+        approach:
+        - 1.74
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - 1.74
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - 1.74
+        - 1.92
+        - 1.08
+        far_plant:
+        - 1.74
+        - 2.38
+        - 1.08
+        bed: gh_bed_N3
+        demo_object: gr_demo_6_2
+        object_position:
+        - 1.74
+        - 1.92
+        - 0.997
+      3:
+        approach:
+        - 2.25
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - 2.25
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - 2.25
+        - 1.92
+        - 1.08
+        far_plant:
+        - 2.25
+        - 2.38
+        - 1.08
+        bed: gh_bed_N3
+        demo_object: gr_demo_6_3
+        object_position:
+        - 2.25
+        - 1.92
+        - 0.997
+      4:
+        approach:
+        - 2.76
+        - 0.0
+        - 1.5707963267948966
+        work:
+        - 2.76
+        - 1.1
+        - 1.5707963267948966
+        near_plant:
+        - 2.76
+        - 1.92
+        - 1.08
+        far_plant:
+        - 2.76
+        - 2.38
+        - 1.08
+        bed: gh_bed_N3
+        demo_object: gr_demo_6_4
+        object_position:
+        - 2.76
+        - 1.92
+        - 0.997
