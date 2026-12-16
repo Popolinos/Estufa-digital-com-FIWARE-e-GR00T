@@ -18,7 +18,7 @@ O instalador prepara as dependências ausentes, o Docker/Compose e o NVIDIA Cont
 
 **Pré-requisitos:** internet para GitHub, Hugging Face e registries; permissões administrativas para instalar dependências; desktop Linux para o Godot; GPU NVIDIA e driver compatível já instalado. Reserve espaço amplo para as imagens e modelos (recomendação prática: 80 GB livres ou mais); para inferência e simulação simultâneas, recomendamos pelo menos 16 GB de VRAM, preferencialmente mais. Não se instala driver de vídeo nem se reinicia a máquina automaticamente.
 
-**Acesso ao modelo:** aceite os termos de acesso ao [Cosmos-Reason2-2B](https://huggingface.co/nvidia/Cosmos-Reason2-2B) no Hugging Face. O instalador aproveita um token local ou solicita um token de leitura na primeira vez. Nunca coloque o token no Git. Pode haver pedidos de autorização `sudo` e de configuração do grupo Docker.
+**Acesso ao modelo:** aceite os termos de acesso ao [Cosmos-Reason2-2B](https://huggingface.co/nvidia/Cosmos-Reason2-2B) no Hugging Face. O instalador aproveita um token local ou solicita um token de leitura na primeira vez.
 
 ### Alternativas
 
